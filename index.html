@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GD MacroForge — Geometry Dash Replay & Macro Converter</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#0b0e14',
+            panel: '#111622',
+            panelHover: '#171e2e',
+            borderDark: '#1f293d',
+            neonCyan: '#00f0ff',
+            neonGold: '#ffb800',
+            neonPink: '#ff3b8d',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0b0e14;
+      color: #e2e8f0;
+      font-family: 'Inter', sans-serif;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0e14;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1f293d;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #2f3e5c;
+    }
+    .glow-cyan {
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.14);
+    }
+    .glow-gold {
+      box-shadow: 0 0 20px rgba(255, 184, 0, 0.14);
+    }
+    .grid-bg {
+      background-image: radial-gradient(rgba(0, 240, 255, 0.08) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+  </style>
+</head>
+<body class="min-h-screen grid-bg flex flex-col selection:bg-neonCyan/20 selection:text-neonCyan">
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-40 border-b border-borderDark bg-obsidian/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <!-- Custom GD Cube SVG Emblem -->
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-neonCyan/20 to-neonGold/20 border border-neonCyan/40 flex items-center justify-center shadow-lg">
+          <svg class="w-6 h-6 text-neonCyan" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="3" y="3" width="26" height="26" rx="5" stroke="currentColor" stroke-width="2.5"/>
+            <rect x="8.5" y="9" width="5" height="5" rx="1" fill="#ffb800"/>
+            <rect x="18.5" y="9" width="5" height="5" rx="1" fill="#ffb800"/>
+            <rect x="8.5" y="19" width="15" height="3.5" rx="1.5" fill="currentColor"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">
+              GD <span class="text-neonCyan">Macro</span><span class="text-neonGold">Forge</span>
+            </h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-neonCyan/10 text-neonCyan border border-neonCyan/30">
+              2.2 / 240 TPS READY
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block">Client-side Geometry Dash Replay Converter, Rescaler &amp; Cleaner</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <span class="hidden md:inline-flex items-center gap-1.5 text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          100% Local Browser Engine
+        </span>
+        <button id="btnResetAll" class="px-3 py-2 rounded-xl text-xs font-semibold bg-panel hover:bg-panelHover text-slate-300 border border-borderDark transition cursor-pointer">
+          Reset Workspace
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Top Row: File Dropzone & Quick Sample Presets -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Upload Card -->
+      <div class="lg:col-span-7 bg-panel border border-borderDark rounded-2xl p-5 flex flex-col justify-between transition hover:border-neonCyan/40">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-neonCyan"></span>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200">1. Import Macro / Replay File</h2>
+          </div>
+          <span id="loadedFileBadge" class="text-xs font-mono text-slate-400 bg-obsidian px-2.5 py-1 rounded-lg border border-borderDark">
+            No file loaded
+          </span>
+        </div>
+
+        <div id="dropZone" class="relative border-2 border-dashed border-borderDark hover:border-neonCyan/70 bg-obsidian/70 rounded-xl p-6 text-center transition cursor-pointer group">
+          <input type="file" id="fileInput" class="hidden" accept=".gdr,.gdr2,.txt,.json,.xd,.slc,.ybot,.tcm" />
+          <div class="flex flex-col items-center justify-center gap-2">
+            <div class="w-12 h-12 rounded-2xl bg-panel border border-borderDark group-hover:border-neonCyan/50 flex items-center justify-center text-neonCyan transition">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              </svg>
+            </div>
+            <p class="text-sm font-semibold text-slate-200">
+              Drag &amp; drop your replay file here, or <span class="text-neonCyan underline">browse</span>
+            </p>
+            <p class="text-xs text-slate-400 font-mono">
+              Supports .gdr, .gdr2, .slc, .ybot, .xd, .tcm, .txt, .json
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sample Presets Card -->
+      <div class="lg:col-span-5 bg-panel border border-borderDark rounded-2xl p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <span class="w-2 h-2 rounded-full bg-neonGold"></span>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200">Quick Sample Macros</h2>
+          </div>
+    <!-- Top Row: File Dropzone -->
+    <section class="w-full">
+      <!-- Upload Card -->
+      <div class="bg-panel border border-borderDark rounded-2xl p-5 flex flex-col justify-between transition hover:border-neonCyan/40">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-neonCyan"></span>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200">1. Import Macro / Replay File</h2>
+          </div>
+          <span id="loadedFileBadge" class="text-xs font-mono text-slate-400 bg-obsidian px-2.5 py-1 rounded-lg border border-borderDark">
+            No file loaded
+          </span>
+        </div>
+
+        <div id="dropZone" class="relative border-2 border-dashed border-borderDark hover:border-neonCyan/70 bg-obsidian/70 rounded-xl p-8 text-center transition cursor-pointer group">
+          <input type="file" id="fileInput" class="hidden" accept=".gdr,.gdr2,.re4,.re3,.re2,.re,.txt,.json,.xd,.slc,.ybot,.tcm" />
+          <div class="flex flex-col items-center justify-center gap-2">
+            <div class="w-12 h-12 rounded-2xl bg-panel border border-borderDark group-hover:border-neonCyan/50 flex items-center justify-center text-neonCyan transition">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              </svg>
+            </div>
+            <p class="text-sm font-semibold text-slate-200">
+              Drag &amp; drop your replay file here, or <span class="text-neonCyan underline">browse</span>
+            </p>
+            <p class="text-xs text-slate-400 font-mono">
+              Supports .gdr2, .gdr, .re4 / .re3 (GDH), .slc, .ybot, .xd, .tcm, .txt, .json
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Stats Bar -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div class="bg-panel border border-borderDark rounded-xl p-3.5">
+        <div class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Detected Format</div>
+        <div id="statFormat" class="text-base font-mono font-bold text-neonCyan mt-1 truncate">—</div>
+      </div>
+      <div class="bg-panel border border-borderDark rounded-xl p-3.5">
+        <div class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Output Actions</div>
+        <div id="statTotalInputs" class="text-base font-mono font-bold text-white mt-1">0</div>
+      </div>
+      <div class="bg-panel border border-borderDark rounded-xl p-3.5">
+        <div class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Duration</div>
+        <div id="statDuration" class="text-base font-mono font-bold text-white mt-1">0.00s</div>
+      </div>
+      <div class="bg-panel border border-borderDark rounded-xl p-3.5">
+        <div class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Source → Target TPS</div>
+        <div id="statTps" class="text-base font-mono font-bold text-neonGold mt-1">240 → 240</div>
+      </div>
+      <div class="bg-panel border border-borderDark rounded-xl p-3.5">
+        <div class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">P1 / P2 Clicks</div>
+        <div id="statPlayers" class="text-base font-mono font-bold text-slate-100 mt-1">
+          <span class="text-neonCyan">0</span> <span class="text-slate-500">/</span> <span class="text-neonPink">0</span>
+        </div>
+      </div>
+      <div class="bg-panel border border-borderDark rounded-xl p-3.5">
+        <div class="text-[11px] font-medium text-slate-400 uppercase tracking-wider">Peak CPS (1s Window)</div>
+        <div id="statMaxCps" class="text-base font-mono font-bold text-emerald-400 mt-1">0.0 CPS</div>
+      </div>
+    </section>
+
+    <!-- Middle Section: Conversion Settings & Cleaning Tools -->
+    <section class="bg-panel border border-borderDark rounded-2xl p-5 space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-borderDark pb-4">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-neonCyan"></span>
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200">2. Conversion, Rescaling &amp; Macro Cleanup</h2>
+        </div>
+        <div class="flex items-center gap-2 text-xs text-slate-400">
+          <span>Bot Target:</span>
+          <span id="botHintBadge" class="font-mono text-neonCyan bg-neonCyan/10 px-2 py-0.5 rounded border border-neonCyan/20">GDReplayFormat v2 (.gdr2)</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Target Format Selector -->
+        <div class="bg-obsidian border border-borderDark rounded-xl p-3.5 space-y-2">
+          <label for="targetFormat" class="block text-xs font-semibold text-slate-300">Target Output Format</label>
+          <select id="targetFormat" class="w-full bg-panel border border-borderDark focus:border-neonCyan rounded-lg px-3 py-2 text-sm font-mono text-white outline-none cursor-pointer">
+            <option value="gdr2">.gdr2 (GDReplayFormat v2 JSON)</option>
+            <option value="gdr">.gdr (GDReplayFormat v1 JSON)</option>
+            <option value="re4">.re4 (GDH Replay Engine 4 Binary)</option>
+            <option value="re3">.re3 (GDH Replay Engine 3 Binary)</option>
+            <option value="slc">.slc (Silicate Binary + Header)</option>
+            <option value="ybot">.ybot (yBot 2 Binary Frame Pack)</option>
+            <option value="xd">.xd (XDBot Replay Format)</option>
+            <option value="tcm">.tcm (TCBot Structured Replay)</option>
+            <option value="txt">.txt (Plain Text: frame hold player)</option>
+            <option value="json">.json (Raw Input Array JSON)</option>
+          </select>
+          <p id="formatDesc" class="text-[11px] text-slate-400 leading-relaxed">
+            Standard 2.2 JSON replay format used by Mega Hack, Prism Menu &amp; Geode bots.
+          </p>
+        </div>
+
+        <!-- TPS / FPS Rescaler -->
+        <div class="bg-obsidian border border-borderDark rounded-xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold text-slate-300">FPS / TPS Rescaler</label>
+            <label class="inline-flex items-center gap-1.5 text-[11px] text-neonGold cursor-pointer">
+              <input type="checkbox" id="enableRescale" class="rounded accent-neonGold cursor-pointer" checked />
+              <span>Active</span>
+            </label>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <span class="block text-[10px] text-slate-400 mb-1">Source TPS</span>
+              <input type="number" id="sourceTps" value="240" min="1" max="10000" step="1" class="w-full bg-panel border border-borderDark focus:border-neonCyan rounded-lg px-2.5 py-1.5 text-xs font-mono text-white outline-none" />
+            </div>
+            <div>
+              <span class="block text-[10px] text-slate-400 mb-1">Target TPS</span>
+              <input type="number" id="targetTps" value="240" min="1" max="10000" step="1" class="w-full bg-panel border border-borderDark focus:border-neonCyan rounded-lg px-2.5 py-1.5 text-xs font-mono text-white outline-none" />
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-1 pt-0.5">
+            <button type="button" data-tps="60" class="tps-quick text-[10px] font-mono px-2 py-0.5 rounded bg-panel hover:bg-panelHover border border-borderDark text-slate-300 cursor-pointer">60</button>
+            <button type="button" data-tps="144" class="tps-quick text-[10px] font-mono px-2 py-0.5 rounded bg-panel hover:bg-panelHover border border-borderDark text-slate-300 cursor-pointer">144</button>
+            <button type="button" data-tps="240" class="tps-quick text-[10px] font-mono px-2 py-0.5 rounded bg-panel hover:bg-panelHover border border-neonGold/40 text-neonGold cursor-pointer">240 (2.2)</button>
+            <button type="button" data-tps="360" class="tps-quick text-[10px] font-mono px-2 py-0.5 rounded bg-panel hover:bg-panelHover border border-borderDark text-slate-300 cursor-pointer">360</button>
+          </div>
+        </div>
+
+        <!-- Frame Offset Shifter -->
+        <div class="bg-obsidian border border-borderDark rounded-xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="frameOffset" class="text-xs font-semibold text-slate-300">Frame Offset Shift</label>
+            <button type="button" id="resetOffset" class="text-[11px] text-slate-400 hover:text-neonCyan cursor-pointer">Zero</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="offsetMinus" class="px-2.5 py-1.5 rounded-lg bg-panel hover:bg-panelHover border border-borderDark font-mono text-xs text-slate-200 cursor-pointer">-1</button>
+            <input type="number" id="frameOffset" value="0" step="1" class="w-full text-center bg-panel border border-borderDark focus:border-neonCyan rounded-lg px-2 py-1.5 text-xs font-mono text-white outline-none" />
+            <button type="button" id="offsetPlus" class="px-2.5 py-1.5 rounded-lg bg-panel hover:bg-panelHover border border-borderDark font-mono text-xs text-slate-200 cursor-pointer">+1</button>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-relaxed">
+            Shifts all timestamps forward or backward (clamped at frame 0) to fix start-pos desync.
+          </p>
+        </div>
+
+        <!-- GucciBot-Style Cleanup Toggles -->
+        <div class="bg-obsidian border border-borderDark rounded-xl p-3.5 space-y-2">
+          <div class="text-xs font-semibold text-slate-300 mb-1">Cleanup &amp; Filters</div>
+          <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+            <input type="checkbox" id="cleanDuplicates" class="rounded accent-neonCyan cursor-pointer" checked />
+            <span>Remove duplicate consecutive states</span>
+          </label>
+          <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+            <input type="checkbox" id="snapCbf" class="rounded accent-neonCyan cursor-pointer" />
+            <span>Snap CBF sub-ticks to integer frames</span>
+          </label>
+          <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+            <input type="checkbox" id="stripP1" class="rounded accent-neonPink cursor-pointer" />
+            <span>Strip Player 1 inputs</span>
+          </label>
+          <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+            <input type="checkbox" id="stripP2" class="rounded accent-neonPink cursor-pointer" />
+            <span>Strip Player 2 (Dual) inputs</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Metadata Editor & Action Bar -->
+      <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 pt-2 border-t border-borderDark">
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-400">Author:</span>
+            <input type="text" id="metaAuthor" value="" class="bg-obsidian border border-borderDark focus:border-neonCyan rounded-lg px-2.5 py-1.5 text-xs font-mono text-slate-200 w-32 outline-none" />
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-400">Level:</span>
+            <input type="text" id="metaLevel" value="" class="bg-obsidian border border-borderDark focus:border-neonCyan rounded-lg px-2.5 py-1.5 text-xs font-mono text-slate-200 w-44 outline-none" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="btnCopyOutput" class="px-4 py-2.5 rounded-xl bg-obsidian hover:bg-panelHover border border-borderDark text-xs font-semibold text-slate-200 flex items-center gap-2 transition cursor-pointer">
+            <svg class="w-4 h-4 text-neonCyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            Copy Output
+          </button>
+
+          <button id="btnDownload" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-neonCyan to-cyan-400 hover:from-cyan-300 hover:to-neonCyan text-obsidian font-bold text-xs flex items-center gap-2 shadow-lg glow-cyan transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Download Converted Macro
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Grid: Interactive Input Visualizer & Raw Data Inspector -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <!-- Interactive Timeline Canvas -->
+      <div class="lg:col-span-7 bg-panel border border-borderDark rounded-2xl p-5 flex flex-col justify-between space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-neonGold"></span>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200">3. Input Timeline &amp; Hold Graph</h2>
+          </div>
+
+          <div class="flex items-center gap-3 text-xs">
+            <span class="inline-flex items-center gap-1.5 text-slate-300">
+              <span class="w-2.5 h-2.5 rounded-sm bg-neonCyan"></span> P1 Hold
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-slate-300">
+              <span class="w-2.5 h-2.5 rounded-sm bg-neonPink"></span> P2 Hold
+            </span>
+            <div class="flex items-center gap-1 bg-obsidian border border-borderDark rounded-lg p-1">
+              <button id="zoomOut" class="px-2 py-0.5 rounded hover:bg-panel text-slate-300 font-mono cursor-pointer" title="Zoom Out">-</button>
+              <span id="zoomLabel" class="px-1.5 font-mono text-[11px] text-neonGold">1.0x</span>
+              <button id="zoomIn" class="px-2 py-0.5 rounded hover:bg-panel text-slate-300 font-mono cursor-pointer" title="Zoom In">+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Canvas Container -->
+        <div id="timelineWrapper" class="relative w-full h-64 bg-obsidian border border-borderDark rounded-xl overflow-hidden">
+          <canvas id="timelineCanvas" class="w-full h-full block"></canvas>
+          <div id="timelineTooltip" class="hidden pointer-events-none absolute top-2 left-2 bg-panel/95 border border-borderDark rounded-lg px-2.5 py-1.5 text-[11px] font-mono text-slate-200 shadow-lg"></div>
+        </div>
+
+        <!-- Scrollbar / Scrub Slider -->
+        <div class="flex items-center gap-3">
+          <span class="text-[11px] font-mono text-slate-400">Pan</span>
+          <input type="range" id="timelineScroll" min="0" max="100" value="0" class="w-full accent-neonCyan cursor-pointer" />
+          <span id="frameRangeLabel" class="text-[11px] font-mono text-slate-400 whitespace-nowrap">Frames 0 – 0</span>
+        </div>
+      </div>
+
+      <!-- Raw Data Preview Inspector -->
+      <div class="lg:col-span-5 bg-panel border border-borderDark rounded-2xl p-5 flex flex-col justify-between space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-neonCyan"></span>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200">4. Data Inspector</h2>
+          </div>
+
+          <div class="flex rounded-lg bg-obsidian p-1 border border-borderDark text-xs font-semibold">
+            <button id="tabOutput" class="px-2.5 py-1 rounded-md bg-panel text-neonCyan transition cursor-pointer">Converted Output</button>
+            <button id="tabInput" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-slate-200 transition cursor-pointer">Source Input</button>
+          </div>
+        </div>
+
+        <div class="relative flex-1">
+          <textarea id="rawPreview" readonly spellcheck="false" class="w-full h-64 bg-obsidian border border-borderDark rounded-xl p-3.5 font-mono text-xs text-slate-300 leading-relaxed resize-none outline-none focus:border-neonCyan/50"></textarea>
+          <div id="binaryBadge" class="hidden absolute bottom-3 right-3 px-2.5 py-1 rounded-md bg-neonGold/15 border border-neonGold/30 text-neonGold font-mono text-[10px]">
+            HEX + STRUCTURED PACKET PREVIEW
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-[11px] text-slate-400 font-mono">
+          <span id="previewFilename">output.gdr2</span>
+          <span id="previewSize">0 bytes</span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-borderDark bg-obsidian/80 py-4 px-4 text-center text-xs text-slate-500">
+    GD MacroForge • Built for Geometry Dash 2.1 &amp; 2.2 Replay Workflows • Zero server uploads — all parsing &amp; binary serialization happens locally in your browser.
+  </footer>
+
+  <script>
+    /**
+     * GD MacroForge — Client-Side Geometry Dash Replay Parser, Rescaler, Cleaner & Serializer
+     * Normalized internal action model:
+     * { frame: number, hold: boolean, player: 0 | 1, subtick?: number }
+     */
+
+    // =========================================================================
+    // APPLICATION STATE
+    // =========================================================================
+    const state = {
+      sourceFilename: '',
+      sourceFormat: '',
+      sourceRawText: '',
+      sourceTps: 240,
+      targetTps: 240,
+      targetFormat: 'gdr2',
+      enableRescale: true,
+      frameOffset: 0,
+      cleanDuplicates: true,
+      snapCbf: false,
+      stripP1: false,
+      stripP2: false,
+      author: '',
+      levelName: '',
+      rawActions: [],       // Parsed actions from input file
+      processedActions: [], // Actions after rescale, offset, and cleanup
+      outputPayload: null,  // { textPreview: string, blobData: Uint8Array | string, extension: string, isBinary: boolean }
+      activeTab: 'output',
+      zoom: 1.0,
+      scrollPct: 0,
+      hoverFrame: null,
+    };
+
+    const FORMAT_DESCRIPTIONS = {
+      gdr2: 'Standard 2.2 JSON replay format used by Mega Hack, Prism Menu & Geode bots.',
+      gdr: 'Classic GDReplayFormat v1 JSON compatible with older 2.1/2.2 replay loaders.',
+      re4: 'GDH (TobyAdd Geode Mod) Replay Engine 4 binary container with TPS header and packed input events.',
+      re3: 'GDH Replay Engine 3 binary format for legacy GDH v3/v4 replay compatibility.',
+      slc: 'Silicate binary replay container with magic header "SLC2", TPS float, and packed action structs.',
+      ybot: 'yBot 2 binary frame pack ("YBOT" signature + delta-encoded button events).',
+      xd: 'XDBot structured text/header replay format with explicit frame & dual flags.',
+      tcm: 'TCBot compact replay container with metadata block and frame state list.',
+      txt: 'Universal plain-text format: "frame hold player" per line (e.g., 120 1 0).',
+      json: 'Clean developer JSON array of { frame, hold, player } objects.',
+    };
+
+    const FORMAT_LABELS = {
+      gdr2: 'GDReplayFormat v2 (.gdr2)',
+      gdr: 'GDReplayFormat v1 (.gdr)',
+      re4: 'GDH Replay Engine 4 (.re4)',
+      re3: 'GDH Replay Engine 3 (.re3)',
+      slc: 'Silicate Replay (.slc)',
+      ybot: 'yBot 2 Replay (.ybot)',
+      xd: 'XDBot Replay (.xd)',
+      tcm: 'TCBot Replay (.tcm)',
+      txt: 'Plain Text Macro (.txt)',
+      json: 'Raw Input JSON (.json)',
+    };
+// ... existing code ... -->
+    // =========================================================================
+    // UNIVERSAL PARSER (HANDLES JSON, TEXT, AND BINARY PACKED FILES)
+    // =========================================================================
+    function parseMacroFile(filename, arrayBuffer) {
+      const ext = (filename.split('.').pop() || 'txt').toLowerCase();
+      const bytes = new Uint8Array(arrayBuffer);
+
+      // Check for binary magic headers first (GDH4, GDH3, SLC2, YBOT)
+      if (bytes.length >= 12) {
+        const magic = String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]);
+        if (magic === 'GDH4') {
+          return parseBinaryGdh(bytes, filename, 're4');
+        }
+        if (magic === 'GDH3') {
+          return parseBinaryGdh(bytes, filename, 're3');
+        }
+        if (magic === 'SLC2') {
+          return parseBinarySlc(bytes, filename);
+        }
+        if (magic === 'YBOT') {
+          return parseBinaryYbot(bytes, filename);
+        }
+      }
+
+      // GDH Replay Engine extensions (.re4, .re3, .re2, .re)
+      if (['re4', 're3', 're2', 're'].includes(ext)) {
+        return parseGdhReplayBuffer(bytes, filename, ext);
+      }
+
+      // Decode UTF-8 text
+      const decoder = new TextDecoder('utf-8', { fatal: false });
+      const text = decoder.decode(bytes).trim();
+// ... existing code ... -->
+      return {
+        format: 'ybot',
+        tps,
+        author: 'yBotUser',
+        levelName: filename.replace(/\.[^/.]+$/, ''),
+        rawText: hexDump,
+        actions,
+      };
+    }
+
+    function parseBinaryGdh(bytes, filename, versionExt) {
+      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      const tps = view.getFloat32(4, true) || 240;
+      const count = view.getUint32(8, true);
+      const actions = [];
+      let offset = 16;
+
+      for (let i = 0; i < count && offset + 8 <= bytes.length; i++) {
+        const frame = view.getUint32(offset, true);
+        const hold = view.getUint8(offset + 4) === 1;
+        const player = view.getUint8(offset + 5) === 1 ? 1 : 0;
+        actions.push({ frame, hold, player });
+        offset += 8;
+      }
+
+      const label = versionExt === 're3' ? 'GDH Replay Engine 3 (.re3)' : 'GDH Replay Engine 4 (.re4)';
+      const hexDump = formatHexPreview(bytes, label);
+      return {
+        format: versionExt,
+        tps: Math.round(tps),
+        author: 'GDHUser',
+        levelName: filename.replace(/\.[^/.]+$/, ''),
+        rawText: hexDump,
+        actions,
+      };
+    }
+
+    function parseGdhReplayBuffer(bytes, filename, ext) {
+      // Check if file is UTF-8 JSON (some GDH exports wrap GDR JSON)
+      const decoder = new TextDecoder('utf-8', { fatal: false });
+      const text = decoder.decode(bytes).trim();
+      if (text.startsWith('{') || text.startsWith('[')) {
+        try {
+          const parsed = JSON.parse(text);
+          const res = parseJsonStructure(parsed, ext, text, filename);
+          res.format = ext;
+          return res;
+        } catch (err) {
+          // Proceed with binary GDH struct parsing
+        }
+      }
+
+      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      const actions = [];
+      let tps = 240;
+
+      // Read header float32 TPS if plausible (between 30 and 4800)
+      if (bytes.length >= 8) {
+        const candidateTps0 = view.getFloat32(0, true);
+        const candidateTps4 = view.getFloat32(4, true);
+        if (candidateTps0 >= 30 && candidateTps0 <= 4800 && Number.isFinite(candidateTps0)) {
+          tps = Math.round(candidateTps0);
+        } else if (candidateTps4 >= 30 && candidateTps4 <= 4800 && Number.isFinite(candidateTps4)) {
+          tps = Math.round(candidateTps4);
+        }
+      }
+
+      // Heuristic stride detection for GDH Replay Engine 3/4 binary records
+      // Supports 8-byte [uint32 frame, uint8 hold, uint8 player, uint8 button, uint8 pad]
+      // and 6-byte [uint32 frame, uint8 hold, uint8 player] layouts
+      const candidateOffsets = [16, 12, 8, 4, 0];
+      const candidateStrides = [8, 6];
+      let bestRun = [];
+
+      for (const startOff of candidateOffsets) {
+        for (const stride of candidateStrides) {
+          if (startOff + stride > bytes.length) continue;
+          const run = [];
+          let prevFrame = 0;
+          let valid = true;
+
+          for (let off = startOff; off + stride <= bytes.length; off += stride) {
+            const frame = view.getUint32(off, true);
+            const b1 = view.getUint8(off + 4);
+            const b2 = view.getUint8(off + 5);
+
+            // Validate monotonic frame progression and boolean flags
+            if (frame < prevFrame || frame > 100000000 || (b1 !== 0 && b1 !== 1) || (b2 !== 0 && b2 !== 1)) {
+              valid = false;
+              break;
+            }
+            prevFrame = frame;
+            run.push({ frame, hold: b1 === 1, player: b2 === 1 ? 1 : 0 });
+          }
+
+          if (valid && run.length > bestRun.length) {
+            bestRun = run;
+          }
+        }
+      }
+
+      if (bestRun.length > 0) {
+        actions.push(...bestRun);
+      }
+
+      const hexDump = formatHexPreview(bytes, `GDH Replay Engine (.${ext})`);
+      return {
+        format: ext,
+        tps,
+        author: 'GDHUser',
+        levelName: filename.replace(/\.[^/.]+$/, ''),
+        rawText: hexDump,
+        actions,
+      };
+    }
+
+    function parseJsonStructure(data, ext, rawText, filename) {
+// ... existing code ... -->
+        const bytes = new Uint8Array(buffer);
+        return {
+          textPreview: formatHexPreview(bytes, `yBot 2 Binary (.ybot) • ${actions.length} actions @ ${effectiveTps} TPS`),
+          blobData: bytes,
+          extension: 'ybot',
+          isBinary: true,
+        };
+      }
+
+      if (format === 're4' || format === 're3') {
+        // GDH Replay Engine 4 / 3 Binary Container:
+        // 16-byte header ("GDH4" or "GDH3" + float32 TPS + uint32 count + uint32 flags)
+        // + 8 bytes per action (uint32 frame + uint8 hold + uint8 player + uint8 button + uint8 reserved)
+        const buffer = new ArrayBuffer(16 + actions.length * 8);
+        const view = new DataView(buffer);
+        view.setUint8(0, 0x47); // G
+        view.setUint8(1, 0x44); // D
+        view.setUint8(2, 0x48); // H
+        view.setUint8(3, format === 're3' ? 0x33 : 0x34); // '3' or '4'
+        view.setFloat32(4, effectiveTps, true);
+        view.setUint32(8, actions.length, true);
+        view.setUint32(12, format === 're3' ? 3 : 4, true);
+
+        actions.forEach((a, idx) => {
+          const off = 16 + idx * 8;
+          view.setUint32(off, Math.round(a.frame), true);
+          view.setUint8(off + 4, a.hold ? 1 : 0);
+          view.setUint8(off + 5, a.player === 1 ? 1 : 0);
+          view.setUint8(off + 6, 1); // Button 1 (Jump)
+          view.setUint8(off + 7, 0);
+        });
+
+        const bytes = new Uint8Array(buffer);
+        const title = format === 're3'
+          ? `GDH Replay Engine 3 (.re3) • ${actions.length} actions @ ${effectiveTps} TPS`
+          : `GDH Replay Engine 4 (.re4) • ${actions.length} actions @ ${effectiveTps} TPS`;
+        return {
+          textPreview: formatHexPreview(bytes, title),
+          blobData: bytes,
+          extension: format,
+          isBinary: true,
+        };
+      }
+
+      return { textPreview: '', blobData: '', extension: 'txt', isBinary: false };
+    }
+// ... existing code ... -->
