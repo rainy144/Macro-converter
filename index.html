@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GD MacroForge — Geometry Dash Replay & Macro Converter</title>
+  <title>GD MacroForge — Geometry Dash Replay &amp; Macro Converter</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -36,7 +36,13 @@
       color: #e2e8f0;
       font-family: 'Inter', sans-serif;
     }
-    /* Custom subtle scrollbars */
+    button, label[for], input[type="checkbox"], input[type="range"], select {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button:active {
+      transform: scale(0.97);
+    }
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -52,28 +58,64 @@
       background: #2f3e5c;
     }
     .glow-cyan {
-      box-shadow: 0 0 20px rgba(0, 240, 255, 0.14);
-    }
-    .glow-gold {
-      box-shadow: 0 0 20px rgba(255, 184, 0, 0.14);
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.16);
     }
     .grid-bg {
       background-image: radial-gradient(rgba(0, 240, 255, 0.08) 1px, transparent 1px);
       background-size: 24px 24px;
     }
+    @keyframes shakeBox {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .animate-shake {
+      animation: shakeBox 0.35s ease-in-out;
+    }
   </style>
 </head>
 <body class="min-h-screen grid-bg flex flex-col selection:bg-neonCyan/20 selection:text-neonCyan">
 
-  <!-- Toast Notification Container -->
-  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+  <!-- Toast Notification Container (non-blocking pointer-events) -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+
+  <!-- Quick Paste / Raw Input Modal -->
+  <div id="pasteModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-panel border border-borderDark rounded-2xl w-full max-w-2xl p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-borderDark pb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-neonGold"></span>
+          <h3 class="text-sm font-bold uppercase tracking-wider text-white">Paste Raw Macro Text / JSON</h3>
+        </div>
+        <button type="button" id="btnClosePasteModal" class="px-3 py-1.5 rounded-lg bg-obsidian hover:bg-panelHover border border-borderDark text-xs font-semibold text-slate-300 cursor-pointer">
+          Close
+        </button>
+      </div>
+      <p class="text-xs text-slate-400">
+        Paste raw macro lines (<span class="font-mono text-slate-300">frame hold player</span>) or JSON replay data (<span class="font-mono text-slate-300">.gdr2</span>, <span class="font-mono text-slate-300">.gdr</span>, <span class="font-mono text-slate-300">.xd</span>, <span class="font-mono text-slate-300">.tcm</span>) below to parse and convert immediately.
+      </p>
+      <textarea id="pasteTextarea" spellcheck="false" class="w-full h-56 bg-obsidian border border-borderDark focus:border-neonCyan rounded-xl p-3.5 font-mono text-xs text-slate-200 outline-none resize-y"></textarea>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <button type="button" id="btnClearPasteText" class="px-3.5 py-2 rounded-xl bg-obsidian hover:bg-panelHover border border-borderDark text-xs font-semibold text-slate-300 cursor-pointer">
+          Clear Text
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btnCancelPaste" class="px-4 py-2 rounded-xl bg-obsidian hover:bg-panelHover border border-borderDark text-xs font-semibold text-slate-300 cursor-pointer">
+            Cancel
+          </button>
+          <button type="button" id="btnApplyPaste" class="px-5 py-2 rounded-xl bg-gradient-to-r from-neonCyan to-cyan-400 text-obsidian font-bold text-xs shadow-lg glow-cyan cursor-pointer">
+            Load &amp; Parse Macro
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Top Navigation Bar -->
   <header class="sticky top-0 z-40 border-b border-borderDark bg-obsidian/90 backdrop-blur-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-16 py-2 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <!-- Custom GD Cube SVG Emblem -->
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-neonCyan/20 to-neonGold/20 border border-neonCyan/40 flex items-center justify-center shadow-lg">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-neonCyan/20 to-neonGold/20 border border-neonCyan/40 flex items-center justify-center shadow-lg shrink-0">
           <svg class="w-6 h-6 text-neonCyan" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
             <rect x="3" y="3" width="26" height="26" rx="5" stroke="currentColor" stroke-width="2.5"/>
             <rect x="8.5" y="9" width="5" height="5" rx="1" fill="#ffb800"/>
@@ -87,20 +129,31 @@
               GD <span class="text-neonCyan">Macro</span><span class="text-neonGold">Forge</span>
             </h1>
             <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-neonCyan/10 text-neonCyan border border-neonCyan/30">
-              2.2 / 240 TPS READY
+              GDH / 2.2 READY
             </span>
           </div>
           <p class="text-xs text-slate-400 hidden sm:block">Client-side Geometry Dash Replay Converter, Rescaler &amp; Cleaner</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 sm:gap-3">
-        <span class="hidden md:inline-flex items-center gap-1.5 text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          100% Local Browser Engine
-        </span>
-        <button id="btnResetAll" class="px-3 py-2 rounded-xl text-xs font-semibold bg-panel hover:bg-panelHover text-slate-300 border border-borderDark transition cursor-pointer">
-          Reset Workspace
+      <!-- Header Action Buttons -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="btnHeaderUpload" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-neonCyan/15 hover:bg-neonCyan/25 text-neonCyan border border-neonCyan/40 flex items-center gap-1.5 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          Upload Macro
+        </button>
+
+        <button type="button" id="btnOpenPasteModal" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-panel hover:bg-panelHover text-neonGold border border-neonGold/35 flex items-center gap-1.5 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+          </svg>
+          Quick Paste
+        </button>
+
+        <button type="button" id="btnResetAll" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-panel hover:bg-panelHover text-slate-300 border border-borderDark transition cursor-pointer">
+          Clear / Reset
         </button>
       </div>
     </div>
@@ -109,50 +162,10 @@
   <!-- Main Workspace -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
-    <!-- Top Row: File Dropzone & Quick Sample Presets -->
-    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-      <!-- Upload Card -->
-      <div class="lg:col-span-7 bg-panel border border-borderDark rounded-2xl p-5 flex flex-col justify-between transition hover:border-neonCyan/40">
-        <div class="flex items-center justify-between mb-3">
-          <div class="flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-neonCyan"></span>
-            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200">1. Import Macro / Replay File</h2>
-          </div>
-          <span id="loadedFileBadge" class="text-xs font-mono text-slate-400 bg-obsidian px-2.5 py-1 rounded-lg border border-borderDark">
-            No file loaded
-          </span>
-        </div>
-
-        <div id="dropZone" class="relative border-2 border-dashed border-borderDark hover:border-neonCyan/70 bg-obsidian/70 rounded-xl p-6 text-center transition cursor-pointer group">
-          <input type="file" id="fileInput" class="hidden" accept=".gdr,.gdr2,.txt,.json,.xd,.slc,.ybot,.tcm" />
-          <div class="flex flex-col items-center justify-center gap-2">
-            <div class="w-12 h-12 rounded-2xl bg-panel border border-borderDark group-hover:border-neonCyan/50 flex items-center justify-center text-neonCyan transition">
-              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-              </svg>
-            </div>
-            <p class="text-sm font-semibold text-slate-200">
-              Drag &amp; drop your replay file here, or <span class="text-neonCyan underline">browse</span>
-            </p>
-            <p class="text-xs text-slate-400 font-mono">
-              Supports .gdr, .gdr2, .slc, .ybot, .xd, .tcm, .txt, .json
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Sample Presets Card -->
-      <div class="lg:col-span-5 bg-panel border border-borderDark rounded-2xl p-5 flex flex-col justify-between">
-        <div>
-          <div class="flex items-center gap-2 mb-3">
-            <span class="w-2 h-2 rounded-full bg-neonGold"></span>
-            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200">Quick Sample Macros</h2>
-          </div>
-    <!-- Top Row: File Dropzone -->
+    <!-- Step 1: Import Macro File -->
     <section class="w-full">
-      <!-- Upload Card -->
-      <div class="bg-panel border border-borderDark rounded-2xl p-5 flex flex-col justify-between transition hover:border-neonCyan/40">
-        <div class="flex items-center justify-between mb-3">
+      <div id="uploadCard" class="bg-panel border border-borderDark rounded-2xl p-5 flex flex-col justify-between transition hover:border-neonCyan/40">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div class="flex items-center gap-2">
             <span class="w-2 h-2 rounded-full bg-neonCyan"></span>
             <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200">1. Import Macro / Replay File</h2>
@@ -162,20 +175,32 @@
           </span>
         </div>
 
-        <div id="dropZone" class="relative border-2 border-dashed border-borderDark hover:border-neonCyan/70 bg-obsidian/70 rounded-xl p-8 text-center transition cursor-pointer group">
-          <input type="file" id="fileInput" class="hidden" accept=".gdr,.gdr2,.re4,.re3,.re2,.re,.txt,.json,.xd,.slc,.ybot,.tcm" />
-          <div class="flex flex-col items-center justify-center gap-2">
+        <!-- Hidden Native File Input with broad accept list for mobile OS compatibility -->
+        <input type="file" id="fileInput" class="hidden" accept=".gdr2,.gdr,.slc,.ybot,.xd,.tcm,.re4,.re3,.re2,.re,.mhr,.echo,.zbf,.txt,.json,*/*" />
+
+        <div id="dropZone" role="button" tabindex="0" class="relative border-2 border-dashed border-borderDark hover:border-neonCyan/70 bg-obsidian/70 rounded-xl p-6 sm:p-8 text-center transition cursor-pointer group">
+          <div class="flex flex-col items-center justify-center gap-3">
             <div class="w-12 h-12 rounded-2xl bg-panel border border-borderDark group-hover:border-neonCyan/50 flex items-center justify-center text-neonCyan transition">
               <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
               </svg>
             </div>
-            <p class="text-sm font-semibold text-slate-200">
-              Drag &amp; drop your replay file here, or <span class="text-neonCyan underline">browse</span>
-            </p>
-            <p class="text-xs text-slate-400 font-mono">
-              Supports .gdr2, .gdr, .re4 / .re3 (GDH), .slc, .ybot, .xd, .tcm, .txt, .json
-            </p>
+            <div class="space-y-1">
+              <p class="text-sm font-semibold text-slate-200">
+                Drag &amp; drop your replay file here, or tap below to browse
+              </p>
+              <p class="text-xs text-slate-400 font-mono">
+                Supports .gdr2, .gdr, .re4 / .re3 / .re2 / .re (GDH), .slc, .ybot, .xd, .tcm, .mhr, .echo, .zbf, .txt, .json
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+              <button type="button" id="btnBrowseFile" class="px-4 py-2.5 rounded-xl bg-neonCyan text-obsidian font-bold text-xs shadow-lg glow-cyan hover:bg-cyan-300 transition cursor-pointer">
+                Browse File
+              </button>
+              <button type="button" id="btnDropzonePaste" class="px-4 py-2.5 rounded-xl bg-panel hover:bg-panelHover border border-borderDark text-xs font-semibold text-slate-200 transition cursor-pointer">
+                Paste Raw Text / JSON
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -211,137 +236,197 @@
       </div>
     </section>
 
-    <!-- Middle Section: Conversion Settings & Cleaning Tools -->
+    <!-- Step 2: Conversion Settings, Format Cards & Cleanup Controls -->
     <section class="bg-panel border border-borderDark rounded-2xl p-5 space-y-5">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-borderDark pb-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-borderDark pb-4">
         <div class="flex items-center gap-2">
           <span class="w-2 h-2 rounded-full bg-neonCyan"></span>
-          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200">2. Conversion, Rescaling &amp; Macro Cleanup</h2>
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200">2. Target Format, Rescaling &amp; Macro Cleanup</h2>
         </div>
-        <div class="flex items-center gap-2 text-xs text-slate-400">
-          <span>Bot Target:</span>
-          <span id="botHintBadge" class="font-mono text-neonCyan bg-neonCyan/10 px-2 py-0.5 rounded border border-neonCyan/20">GDReplayFormat v2 (.gdr2)</span>
+        <div class="flex items-center gap-2">
+          <span id="botHintBadge" class="font-mono text-xs text-neonCyan bg-neonCyan/10 px-2.5 py-1 rounded-lg border border-neonCyan/20">GDReplayFormat v2 (.gdr2)</span>
+          <button type="button" id="btnResetTransforms" class="px-3 py-1.5 rounded-lg bg-obsidian hover:bg-panelHover border border-borderDark text-xs font-semibold text-slate-300 transition cursor-pointer">
+            Reset Transforms
+          </button>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <!-- Target Format Selector -->
-        <div class="bg-obsidian border border-borderDark rounded-xl p-3.5 space-y-2">
-          <label for="targetFormat" class="block text-xs font-semibold text-slate-300">Target Output Format</label>
-          <select id="targetFormat" class="w-full bg-panel border border-borderDark focus:border-neonCyan rounded-lg px-3 py-2 text-sm font-mono text-white outline-none cursor-pointer">
-            <option value="gdr2">.gdr2 (GDReplayFormat v2 JSON)</option>
-            <option value="gdr">.gdr (GDReplayFormat v1 JSON)</option>
-            <option value="re4">.re4 (GDH Replay Engine 4 Binary)</option>
-            <option value="re3">.re3 (GDH Replay Engine 3 Binary)</option>
-            <option value="slc">.slc (Silicate Binary + Header)</option>
-            <option value="ybot">.ybot (yBot 2 Binary Frame Pack)</option>
-            <option value="xd">.xd (XDBot Replay Format)</option>
-            <option value="tcm">.tcm (TCBot Structured Replay)</option>
-            <option value="txt">.txt (Plain Text: frame hold player)</option>
-            <option value="json">.json (Raw Input Array JSON)</option>
-          </select>
-          <p id="formatDesc" class="text-[11px] text-slate-400 leading-relaxed">
-            Standard 2.2 JSON replay format used by Mega Hack, Prism Menu &amp; Geode bots.
-          </p>
+      <!-- Clickable Target Output Format Cards -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-300">Select Target Output Format</span>
+          <span id="formatDesc" class="text-xs text-slate-400 hidden sm:inline">Standard 2.2 JSON replay format used by Mega Hack, Prism Menu &amp; Geode bots.</span>
         </div>
+        <div id="formatCardsGrid" class="grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-2">
+          <button type="button" data-fmt="gdr2" class="fmt-card p-2.5 rounded-xl border border-neonCyan bg-neonCyan/15 text-left transition cursor-pointer">
+            <div class="font-mono text-xs font-bold text-neonCyan">.gdr2</div>
+            <div class="text-[10px] text-slate-300 truncate">GDR v2 JSON</div>
+          </button>
+          <button type="button" data-fmt="gdr" class="fmt-card p-2.5 rounded-xl border border-borderDark bg-obsidian hover:bg-panelHover text-left transition cursor-pointer">
+            <div class="font-mono text-xs font-bold text-white">.gdr</div>
+            <div class="text-[10px] text-slate-400 truncate">GDR v1 JSON</div>
+          </button>
+          <button type="button" data-fmt="re4" class="fmt-card p-2.5 rounded-xl border border-borderDark bg-obsidian hover:bg-panelHover text-left transition cursor-pointer">
+            <div class="font-mono text-xs font-bold text-white">.re4</div>
+            <div class="text-[10px] text-slate-400 truncate">GDH v5+ Bin</div>
+          </button>
+          <button type="button" data-fmt="re3" class="fmt-card p-2.5 rounded-xl border border-borderDark bg-obsidian hover:bg-panelHover text-left transition cursor-pointer">
+            <div class="font-mono text-xs font-bold text-white">.re3</div>
+            <div class="text-[10px] text-slate-400 truncate">GDH v3/v4</div>
+          </button>
+          <button type="button" data-fmt="slc" class="fmt-card p-2.5 rounded-xl border border-borderDark bg-obsidian hover:bg-panelHover text-left transition cursor-pointer">
+            <div class="font-mono text-xs font-bold text-white">.slc</div>
+            <div class="text-[10px] text-slate-400 truncate">Silicate Bin</div>
+          </button>
+          <button type="button" data-fmt="ybot" class="fmt-card p-2.5 rounded-xl border border-borderDark bg-obsidian hover:bg-panelHover text-left transition cursor-pointer">
+            <div class="font-mono text-xs font-bold text-white">.ybot</div>
+            <div class="text-[10px] text-slate-400 truncate">yBot 2 Bin</div>
+          </button>
+          <button type="button" data-fmt="xd" class="fmt-card p-2.5 rounded-xl border border-borderDark bg-obsidian hover:bg-panelHover text-left transition cursor-pointer">
+            <div class="font-mono text-xs font-bold text-white">.xd</div>
+            <div class="text-[10px] text-slate-400 truncate">XDBot</div>
+          </button>
+          <button type="button" data-fmt="tcm" class="fmt-card p-2.5 rounded-xl border border-borderDark bg-obsidian hover:bg-panelHover text-left transition cursor-pointer">
+            <div class="font-mono text-xs font-bold text-white">.tcm</div>
+            <div class="text-[10px] text-slate-400 truncate">TCBot</div>
+          </button>
+          <button type="button" data-fmt="txt" class="fmt-card p-2.5 rounded-xl border border-borderDark bg-obsidian hover:bg-panelHover text-left transition cursor-pointer">
+            <div class="font-mono text-xs font-bold text-white">.txt</div>
+            <div class="text-[10px] text-slate-400 truncate">Plain Text</div>
+          </button>
+          <button type="button" data-fmt="json" class="fmt-card p-2.5 rounded-xl border border-borderDark bg-obsidian hover:bg-panelHover text-left transition cursor-pointer">
+            <div class="font-mono text-xs font-bold text-white">.json</div>
+            <div class="text-[10px] text-slate-400 truncate">Raw Array</div>
+          </button>
+        </div>
+      </div>
 
-        <!-- TPS / FPS Rescaler -->
-        <div class="bg-obsidian border border-borderDark rounded-xl p-3.5 space-y-2">
+      <!-- Physics / Rescaler / Offset / Cleanup Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Source & Target FPS/TPS Rescaler -->
+        <div class="bg-obsidian border border-borderDark rounded-xl p-4 space-y-3">
           <div class="flex items-center justify-between">
-            <label class="text-xs font-semibold text-slate-300">FPS / TPS Rescaler</label>
-            <label class="inline-flex items-center gap-1.5 text-[11px] text-neonGold cursor-pointer">
-              <input type="checkbox" id="enableRescale" class="rounded accent-neonGold cursor-pointer" checked />
-              <span>Active</span>
-            </label>
+            <span class="text-xs font-semibold text-slate-200">FPS / TPS Rescaler</span>
+            <button type="button" id="btnToggleRescale" aria-pressed="true" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-neonGold/20 text-neonGold border border-neonGold/40 transition cursor-pointer">
+              ENABLED
+            </button>
           </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <span class="block text-[10px] text-slate-400 mb-1">Source TPS</span>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="space-y-1.5">
+              <label for="sourceTps" class="block text-[11px] text-slate-400">Source TPS</label>
               <input type="number" id="sourceTps" value="240" min="1" max="10000" step="1" class="w-full bg-panel border border-borderDark focus:border-neonCyan rounded-lg px-2.5 py-1.5 text-xs font-mono text-white outline-none" />
+              <div class="flex flex-wrap gap-1">
+                <button type="button" data-src-tps="60" class="src-tps-btn text-[10px] font-mono px-1.5 py-0.5 rounded bg-panel hover:bg-panelHover border border-borderDark text-slate-300 cursor-pointer">60</button>
+                <button type="button" data-src-tps="120" class="src-tps-btn text-[10px] font-mono px-1.5 py-0.5 rounded bg-panel hover:bg-panelHover border border-borderDark text-slate-300 cursor-pointer">120</button>
+                <button type="button" data-src-tps="144" class="src-tps-btn text-[10px] font-mono px-1.5 py-0.5 rounded bg-panel hover:bg-panelHover border border-borderDark text-slate-300 cursor-pointer">144</button>
+                <button type="button" data-src-tps="240" class="src-tps-btn text-[10px] font-mono px-1.5 py-0.5 rounded bg-panel hover:bg-panelHover border border-neonCyan/40 text-neonCyan cursor-pointer">240</button>
+                <button type="button" data-src-tps="360" class="src-tps-btn text-[10px] font-mono px-1.5 py-0.5 rounded bg-panel hover:bg-panelHover border border-borderDark text-slate-300 cursor-pointer">360</button>
+                <button type="button" data-src-tps="480" class="src-tps-btn text-[10px] font-mono px-1.5 py-0.5 rounded bg-panel hover:bg-panelHover border border-borderDark text-slate-300 cursor-pointer">480</button>
+                <button type="button" data-src-tps="960" class="src-tps-btn text-[10px] font-mono px-1.5 py-0.5 rounded bg-panel hover:bg-panelHover border border-borderDark text-slate-300 cursor-pointer">960</button>
+              </div>
             </div>
-            <div>
-              <span class="block text-[10px] text-slate-400 mb-1">Target TPS</span>
+
+            <div class="space-y-1.5">
+              <label for="targetTps" class="block text-[11px] text-slate-400">Target TPS</label>
               <input type="number" id="targetTps" value="240" min="1" max="10000" step="1" class="w-full bg-panel border border-borderDark focus:border-neonCyan rounded-lg px-2.5 py-1.5 text-xs font-mono text-white outline-none" />
+              <div class="flex flex-wrap gap-1">
+                <button type="button" data-tgt-tps="60" class="tgt-tps-btn text-[10px] font-mono px-1.5 py-0.5 rounded bg-panel hover:bg-panelHover border border-borderDark text-slate-300 cursor-pointer">60</button>
+                <button type="button" data-tgt-tps="120" class="tgt-tps-btn text-[10px] font-mono px-1.5 py-0.5 rounded bg-panel hover:bg-panelHover border border-borderDark text-slate-300 cursor-pointer">120</button>
+                <button type="button" data-tgt-tps="144" class="tgt-tps-btn text-[10px] font-mono px-1.5 py-0.5 rounded bg-panel hover:bg-panelHover border border-borderDark text-slate-300 cursor-pointer">144</button>
+                <button type="button" data-tgt-tps="240" class="tgt-tps-btn text-[10px] font-mono px-1.5 py-0.5 rounded bg-panel hover:bg-panelHover border border-neonGold/40 text-neonGold cursor-pointer">240</button>
+                <button type="button" data-tgt-tps="360" class="tgt-tps-btn text-[10px] font-mono px-1.5 py-0.5 rounded bg-panel hover:bg-panelHover border border-borderDark text-slate-300 cursor-pointer">360</button>
+                <button type="button" data-tgt-tps="480" class="tgt-tps-btn text-[10px] font-mono px-1.5 py-0.5 rounded bg-panel hover:bg-panelHover border border-borderDark text-slate-300 cursor-pointer">480</button>
+                <button type="button" data-tgt-tps="960" class="tgt-tps-btn text-[10px] font-mono px-1.5 py-0.5 rounded bg-panel hover:bg-panelHover border border-borderDark text-slate-300 cursor-pointer">960</button>
+              </div>
             </div>
-          </div>
-          <div class="flex flex-wrap gap-1 pt-0.5">
-            <button type="button" data-tps="60" class="tps-quick text-[10px] font-mono px-2 py-0.5 rounded bg-panel hover:bg-panelHover border border-borderDark text-slate-300 cursor-pointer">60</button>
-            <button type="button" data-tps="144" class="tps-quick text-[10px] font-mono px-2 py-0.5 rounded bg-panel hover:bg-panelHover border border-borderDark text-slate-300 cursor-pointer">144</button>
-            <button type="button" data-tps="240" class="tps-quick text-[10px] font-mono px-2 py-0.5 rounded bg-panel hover:bg-panelHover border border-neonGold/40 text-neonGold cursor-pointer">240 (2.2)</button>
-            <button type="button" data-tps="360" class="tps-quick text-[10px] font-mono px-2 py-0.5 rounded bg-panel hover:bg-panelHover border border-borderDark text-slate-300 cursor-pointer">360</button>
           </div>
         </div>
 
         <!-- Frame Offset Shifter -->
-        <div class="bg-obsidian border border-borderDark rounded-xl p-3.5 space-y-2">
-          <div class="flex items-center justify-between">
-            <label for="frameOffset" class="text-xs font-semibold text-slate-300">Frame Offset Shift</label>
-            <button type="button" id="resetOffset" class="text-[11px] text-slate-400 hover:text-neonCyan cursor-pointer">Zero</button>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <button type="button" id="offsetMinus" class="px-2.5 py-1.5 rounded-lg bg-panel hover:bg-panelHover border border-borderDark font-mono text-xs text-slate-200 cursor-pointer">-1</button>
-            <input type="number" id="frameOffset" value="0" step="1" class="w-full text-center bg-panel border border-borderDark focus:border-neonCyan rounded-lg px-2 py-1.5 text-xs font-mono text-white outline-none" />
-            <button type="button" id="offsetPlus" class="px-2.5 py-1.5 rounded-lg bg-panel hover:bg-panelHover border border-borderDark font-mono text-xs text-slate-200 cursor-pointer">+1</button>
+        <div class="bg-obsidian border border-borderDark rounded-xl p-4 space-y-3 flex flex-col justify-between">
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label for="frameOffset" class="text-xs font-semibold text-slate-200">Frame Offset Shift</label>
+              <button type="button" id="resetOffset" class="px-2 py-0.5 rounded bg-panel hover:bg-panelHover border border-borderDark text-[11px] font-mono text-slate-300 hover:text-neonCyan cursor-pointer">
+                Zero (0)
+              </button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="offsetMinus10" class="px-2 py-2 rounded-lg bg-panel hover:bg-panelHover border border-borderDark font-mono text-xs text-slate-300 cursor-pointer">-10</button>
+              <button type="button" id="offsetMinus" class="px-2.5 py-2 rounded-lg bg-panel hover:bg-panelHover border border-borderDark font-mono text-xs font-bold text-slate-200 cursor-pointer">-1</button>
+              <input type="number" id="frameOffset" value="0" step="1" class="w-full text-center bg-panel border border-borderDark focus:border-neonCyan rounded-lg px-2 py-2 text-xs font-mono text-white outline-none" />
+              <button type="button" id="offsetPlus" class="px-2.5 py-2 rounded-lg bg-panel hover:bg-panelHover border border-borderDark font-mono text-xs font-bold text-slate-200 cursor-pointer">+1</button>
+              <button type="button" id="offsetPlus10" class="px-2 py-2 rounded-lg bg-panel hover:bg-panelHover border border-borderDark font-mono text-xs text-slate-300 cursor-pointer">+10</button>
+            </div>
           </div>
           <p class="text-[11px] text-slate-400 leading-relaxed">
             Shifts all timestamps forward or backward (clamped at frame 0) to fix start-pos desync.
           </p>
         </div>
 
-        <!-- GucciBot-Style Cleanup Toggles -->
-        <div class="bg-obsidian border border-borderDark rounded-xl p-3.5 space-y-2">
-          <div class="text-xs font-semibold text-slate-300 mb-1">Cleanup &amp; Filters</div>
-          <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-            <input type="checkbox" id="cleanDuplicates" class="rounded accent-neonCyan cursor-pointer" checked />
-            <span>Remove duplicate consecutive states</span>
-          </label>
-          <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-            <input type="checkbox" id="snapCbf" class="rounded accent-neonCyan cursor-pointer" />
-            <span>Snap CBF sub-ticks to integer frames</span>
-          </label>
-          <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-            <input type="checkbox" id="stripP1" class="rounded accent-neonPink cursor-pointer" />
-            <span>Strip Player 1 inputs</span>
-          </label>
-          <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-            <input type="checkbox" id="stripP2" class="rounded accent-neonPink cursor-pointer" />
-            <span>Strip Player 2 (Dual) inputs</span>
-          </label>
+        <!-- Clickable Cleanup & Filter Toggles -->
+        <div class="bg-obsidian border border-borderDark rounded-xl p-4 space-y-2">
+          <div class="text-xs font-semibold text-slate-200 mb-1">Cleanup &amp; Input Filters</div>
+          <div class="grid grid-cols-1 gap-1.5">
+            <button type="button" id="toggleCleanDuplicates" data-active="true" class="cleanup-toggle w-full flex items-center justify-between px-3 py-1.5 rounded-lg border border-neonCyan/40 bg-neonCyan/10 text-xs text-slate-200 transition cursor-pointer">
+              <span>Remove duplicate states</span>
+              <span class="toggle-badge font-mono text-[10px] font-bold text-neonCyan">ON</span>
+            </button>
+            <button type="button" id="toggleSnapCbf" data-active="false" class="cleanup-toggle w-full flex items-center justify-between px-3 py-1.5 rounded-lg border border-borderDark bg-panel text-xs text-slate-400 transition cursor-pointer">
+              <span>Snap CBF sub-ticks to frames</span>
+              <span class="toggle-badge font-mono text-[10px] font-bold text-slate-500">OFF</span>
+            </button>
+            <button type="button" id="toggleSortChrono" data-active="true" class="cleanup-toggle w-full flex items-center justify-between px-3 py-1.5 rounded-lg border border-neonCyan/40 bg-neonCyan/10 text-xs text-slate-200 transition cursor-pointer">
+              <span>Sort chronologically</span>
+              <span class="toggle-badge font-mono text-[10px] font-bold text-neonCyan">ON</span>
+            </button>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button type="button" id="toggleStripP1" data-active="false" class="cleanup-toggle flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-borderDark bg-panel text-[11px] text-slate-400 transition cursor-pointer">
+                <span>Strip P1</span>
+                <span class="toggle-badge font-mono text-[10px] font-bold text-slate-500">OFF</span>
+              </button>
+              <button type="button" id="toggleStripP2" data-active="false" class="cleanup-toggle flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-borderDark bg-panel text-[11px] text-slate-400 transition cursor-pointer">
+                <span>Strip P2</span>
+                <span class="toggle-badge font-mono text-[10px] font-bold text-slate-500">OFF</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
-      <!-- Metadata Editor & Action Bar -->
-      <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 pt-2 border-t border-borderDark">
+      <!-- Metadata Editor & Primary Action Buttons -->
+      <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 pt-3 border-t border-borderDark">
         <div class="flex flex-wrap items-center gap-3">
           <div class="flex items-center gap-2">
-            <span class="text-xs text-slate-400">Author:</span>
+            <label for="metaAuthor" class="text-xs text-slate-400">Author:</label>
             <input type="text" id="metaAuthor" value="" class="bg-obsidian border border-borderDark focus:border-neonCyan rounded-lg px-2.5 py-1.5 text-xs font-mono text-slate-200 w-32 outline-none" />
           </div>
           <div class="flex items-center gap-2">
-            <span class="text-xs text-slate-400">Level:</span>
+            <label for="metaLevel" class="text-xs text-slate-400">Level:</label>
             <input type="text" id="metaLevel" value="" class="bg-obsidian border border-borderDark focus:border-neonCyan rounded-lg px-2.5 py-1.5 text-xs font-mono text-slate-200 w-44 outline-none" />
           </div>
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5">
-          <button id="btnCopyOutput" class="px-4 py-2.5 rounded-xl bg-obsidian hover:bg-panelHover border border-borderDark text-xs font-semibold text-slate-200 flex items-center gap-2 transition cursor-pointer">
+          <button type="button" id="btnCopyOutput" class="px-4 py-2.5 rounded-xl bg-obsidian hover:bg-panelHover border border-borderDark text-xs font-semibold text-slate-200 flex items-center gap-2 transition cursor-pointer">
             <svg class="w-4 h-4 text-neonCyan" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
             </svg>
-            Copy Output
+            <span id="copyBtnText">Copy Output</span>
           </button>
 
-          <button id="btnDownload" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-neonCyan to-cyan-400 hover:from-cyan-300 hover:to-neonCyan text-obsidian font-bold text-xs flex items-center gap-2 shadow-lg glow-cyan transition cursor-pointer">
+          <button type="button" id="btnDownload" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-neonCyan to-cyan-400 hover:from-cyan-300 hover:to-neonCyan text-obsidian font-bold text-xs flex items-center gap-2 shadow-lg glow-cyan transition cursor-pointer">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
             </svg>
-            Download Converted Macro
+            Convert &amp; Download
           </button>
         </div>
       </div>
     </section>
 
-    <!-- Bottom Grid: Interactive Input Visualizer & Raw Data Inspector -->
+    <!-- Bottom Grid: Interactive Input Visualizer & Data Inspector -->
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
       <!-- Interactive Timeline Canvas -->
       <div class="lg:col-span-7 bg-panel border border-borderDark rounded-2xl p-5 flex flex-col justify-between space-y-4">
@@ -351,17 +436,18 @@
             <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200">3. Input Timeline &amp; Hold Graph</h2>
           </div>
 
-          <div class="flex items-center gap-3 text-xs">
-            <span class="inline-flex items-center gap-1.5 text-slate-300">
-              <span class="w-2.5 h-2.5 rounded-sm bg-neonCyan"></span> P1 Hold
-            </span>
-            <span class="inline-flex items-center gap-1.5 text-slate-300">
-              <span class="w-2.5 h-2.5 rounded-sm bg-neonPink"></span> P2 Hold
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="inline-flex items-center gap-1.5 text-slate-300 mr-1">
+              <span class="w-2.5 h-2.5 rounded-sm bg-neonCyan"></span> P1
+              <span class="w-2.5 h-2.5 rounded-sm bg-neonPink ml-1"></span> P2
             </span>
             <div class="flex items-center gap-1 bg-obsidian border border-borderDark rounded-lg p-1">
-              <button id="zoomOut" class="px-2 py-0.5 rounded hover:bg-panel text-slate-300 font-mono cursor-pointer" title="Zoom Out">-</button>
+              <button type="button" id="btnPanLeft" class="px-2 py-1 rounded hover:bg-panel text-slate-300 font-mono cursor-pointer" title="Pan Left">◀</button>
+              <button type="button" id="zoomOut" class="px-2 py-1 rounded hover:bg-panel text-slate-300 font-mono font-bold cursor-pointer" title="Zoom Out">-</button>
               <span id="zoomLabel" class="px-1.5 font-mono text-[11px] text-neonGold">1.0x</span>
-              <button id="zoomIn" class="px-2 py-0.5 rounded hover:bg-panel text-slate-300 font-mono cursor-pointer" title="Zoom In">+</button>
+              <button type="button" id="zoomIn" class="px-2 py-1 rounded hover:bg-panel text-slate-300 font-mono font-bold cursor-pointer" title="Zoom In">+</button>
+              <button type="button" id="btnPanRight" class="px-2 py-1 rounded hover:bg-panel text-slate-300 font-mono cursor-pointer" title="Pan Right">▶</button>
+              <button type="button" id="btnFitView" class="px-2 py-1 rounded hover:bg-panel text-neonCyan font-mono text-[11px] cursor-pointer" title="Reset View">Fit</button>
             </div>
           </div>
         </div>
@@ -380,24 +466,52 @@
         </div>
       </div>
 
-      <!-- Raw Data Preview Inspector -->
+      <!-- Data Inspector with 4 Clickable Tabs -->
       <div class="lg:col-span-5 bg-panel border border-borderDark rounded-2xl p-5 flex flex-col justify-between space-y-3">
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <span class="w-2 h-2 rounded-full bg-neonCyan"></span>
             <h2 class="text-sm font-bold uppercase tracking-wider text-slate-200">4. Data Inspector</h2>
           </div>
 
-          <div class="flex rounded-lg bg-obsidian p-1 border border-borderDark text-xs font-semibold">
-            <button id="tabOutput" class="px-2.5 py-1 rounded-md bg-panel text-neonCyan transition cursor-pointer">Converted Output</button>
-            <button id="tabInput" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-slate-200 transition cursor-pointer">Source Input</button>
+          <div class="flex flex-wrap rounded-lg bg-obsidian p-1 border border-borderDark text-[11px] font-semibold gap-1">
+            <button type="button" data-tab="output" class="inspector-tab px-2.5 py-1 rounded-md bg-panel text-neonCyan transition cursor-pointer">Converted</button>
+            <button type="button" data-tab="hex" class="inspector-tab px-2.5 py-1 rounded-md text-slate-400 hover:text-slate-200 transition cursor-pointer">Hex Dump</button>
+            <button type="button" data-tab="table" class="inspector-tab px-2.5 py-1 rounded-md text-slate-400 hover:text-slate-200 transition cursor-pointer">Events</button>
+            <button type="button" data-tab="log" class="inspector-tab px-2.5 py-1 rounded-md text-slate-400 hover:text-slate-200 transition cursor-pointer">Log</button>
           </div>
         </div>
 
-        <div class="relative flex-1">
+        <!-- Text / Hex / Log Inspector View -->
+        <div id="textInspectorPane" class="relative flex-1">
           <textarea id="rawPreview" readonly spellcheck="false" class="w-full h-64 bg-obsidian border border-borderDark rounded-xl p-3.5 font-mono text-xs text-slate-300 leading-relaxed resize-none outline-none focus:border-neonCyan/50"></textarea>
-          <div id="binaryBadge" class="hidden absolute bottom-3 right-3 px-2.5 py-1 rounded-md bg-neonGold/15 border border-neonGold/30 text-neonGold font-mono text-[10px]">
-            HEX + STRUCTURED PACKET PREVIEW
+          <div id="binaryBadge" class="hidden pointer-events-none absolute bottom-3 right-3 px-2.5 py-1 rounded-md bg-neonGold/15 border border-neonGold/30 text-neonGold font-mono text-[10px]">
+            BINARY PACKET VIEW
+          </div>
+        </div>
+
+        <!-- Paginated Event List Table View -->
+        <div id="tableInspectorPane" class="hidden flex-1 flex flex-col h-64 bg-obsidian border border-borderDark rounded-xl overflow-hidden">
+          <div class="overflow-y-auto flex-1">
+            <table class="w-full text-left font-mono text-xs">
+              <thead class="sticky top-0 bg-panel border-b border-borderDark text-[11px] text-slate-400">
+                <tr>
+                  <th class="py-2 px-3">#</th>
+                  <th class="py-2 px-3">Frame</th>
+                  <th class="py-2 px-3">Time (s)</th>
+                  <th class="py-2 px-3">Action</th>
+                  <th class="py-2 px-3">Player</th>
+                </tr>
+              </thead>
+              <tbody id="eventTableBody" class="divide-y divide-borderDark/60 text-slate-200"></tbody>
+            </table>
+          </div>
+          <div class="border-t border-borderDark bg-panel px-3 py-2 flex items-center justify-between text-[11px] font-mono">
+            <span id="tablePageInfo" class="text-slate-400">0 events</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="btnTablePrev" class="px-2 py-1 rounded bg-obsidian hover:bg-panelHover border border-borderDark text-slate-300 cursor-pointer">Prev</button>
+              <button type="button" id="btnTableNext" class="px-2 py-1 rounded bg-obsidian hover:bg-panelHover border border-borderDark text-slate-300 cursor-pointer">Next</button>
+            </div>
           </div>
         </div>
 
@@ -422,13 +536,11 @@
      * { frame: number, hold: boolean, player: 0 | 1, subtick?: number }
      */
 
-    // =========================================================================
-    // APPLICATION STATE
-    // =========================================================================
     const state = {
       sourceFilename: '',
       sourceFormat: '',
       sourceRawText: '',
+      sourceBytes: null,
       sourceTps: 240,
       targetTps: 240,
       targetFormat: 'gdr2',
@@ -436,14 +548,18 @@
       frameOffset: 0,
       cleanDuplicates: true,
       snapCbf: false,
+      sortChrono: true,
       stripP1: false,
       stripP2: false,
       author: '',
       levelName: '',
-      rawActions: [],       // Parsed actions from input file
-      processedActions: [], // Actions after rescale, offset, and cleanup
-      outputPayload: null,  // { textPreview: string, blobData: Uint8Array | string, extension: string, isBinary: boolean }
+      rawActions: [],
+      processedActions: [],
+      outputPayload: null,
       activeTab: 'output',
+      tablePage: 0,
+      tablePageSize: 100,
+      logs: [],
       zoom: 1.0,
       scrollPct: 0,
       hoverFrame: null,
@@ -474,7 +590,36 @@
       txt: 'Plain Text Macro (.txt)',
       json: 'Raw Input JSON (.json)',
     };
-// ... existing code ... -->
+
+    function addLog(msg) {
+      const ts = new Date().toLocaleTimeString([], { hour12: false });
+      state.logs.push(`[${ts}] ${msg}`);
+      if (state.logs.length > 200) state.logs.shift();
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const borderClass =
+        type === 'success'
+          ? 'border-emerald-500/50 text-emerald-300'
+          : type === 'error'
+          ? 'border-neonPink/60 text-pink-300'
+          : 'border-neonCyan/50 text-cyan-200';
+      toast.className = `pointer-events-auto bg-panel/95 backdrop-blur-md border ${borderClass} rounded-xl px-4 py-3 text-xs font-medium shadow-xl transition-all duration-300 transform translate-y-2 opacity-0`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
     // =========================================================================
     // UNIVERSAL PARSER (HANDLES JSON, TEXT, AND BINARY PACKED FILES)
     // =========================================================================
@@ -482,38 +627,82 @@
       const ext = (filename.split('.').pop() || 'txt').toLowerCase();
       const bytes = new Uint8Array(arrayBuffer);
 
-      // Check for binary magic headers first (GDH4, GDH3, SLC2, YBOT)
       if (bytes.length >= 12) {
         const magic = String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]);
-        if (magic === 'GDH4') {
-          return parseBinaryGdh(bytes, filename, 're4');
-        }
-        if (magic === 'GDH3') {
-          return parseBinaryGdh(bytes, filename, 're3');
-        }
-        if (magic === 'SLC2') {
-          return parseBinarySlc(bytes, filename);
-        }
-        if (magic === 'YBOT') {
-          return parseBinaryYbot(bytes, filename);
-        }
+        if (magic === 'GDH4') return parseBinaryGdh(bytes, filename, 're4');
+        if (magic === 'GDH3') return parseBinaryGdh(bytes, filename, 're3');
+        if (magic === 'SLC2') return parseBinarySlc(bytes, filename);
+        if (magic === 'YBOT') return parseBinaryYbot(bytes, filename);
       }
 
-      // GDH Replay Engine extensions (.re4, .re3, .re2, .re)
       if (['re4', 're3', 're2', 're'].includes(ext)) {
         return parseGdhReplayBuffer(bytes, filename, ext);
       }
 
-      // Decode UTF-8 text
       const decoder = new TextDecoder('utf-8', { fatal: false });
       const text = decoder.decode(bytes).trim();
-// ... existing code ... -->
+
+      if (text.startsWith('{') || text.startsWith('[')) {
+        try {
+          const parsed = JSON.parse(text);
+          return parseJsonStructure(parsed, ext, text, filename);
+        } catch (err) {
+          addLog(`JSON parse fallback for ${filename}: ${err.message}`);
+        }
+      }
+
+      return parseLineBasedText(text, ext, filename);
+    }
+
+    function parseBinarySlc(bytes, filename) {
+      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      const tps = view.getFloat32(4, true) || 240;
+      const count = view.getUint32(8, true);
+      const actions = [];
+      let offset = 12;
+
+      for (let i = 0; i < count && offset + 6 <= bytes.length; i++) {
+        const frame = view.getUint32(offset, true);
+        const hold = view.getUint8(offset + 4) === 1;
+        const player = view.getUint8(offset + 5) === 1 ? 1 : 0;
+        actions.push({ frame, hold, player });
+        offset += 6;
+      }
+
+      return {
+        format: 'slc',
+        tps: Math.round(tps),
+        author: '',
+        levelName: filename.replace(/\.[^/.]+$/, ''),
+        rawText: formatHexPreview(bytes, 'Silicate Binary (.slc)'),
+        actions,
+      };
+    }
+
+    function parseBinaryYbot(bytes, filename) {
+      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      const tps = view.getUint32(4, true) || 240;
+      const count = view.getUint32(8, true);
+      const actions = [];
+      let offset = 12;
+      let currentFrame = 0;
+
+      for (let i = 0; i < count && offset + 5 <= bytes.length; i++) {
+        const delta = view.getUint32(offset, true);
+        const flags = view.getUint8(offset + 4);
+        currentFrame += delta;
+        const hold = (flags & 1) === 1;
+        const player = ((flags >> 1) & 1) === 1 ? 1 : 0;
+        actions.push({ frame: currentFrame, hold, player });
+        offset += 5;
+      }
+
       return {
         format: 'ybot',
         tps,
-        author: 'yBotUser',
+        author: '',
         levelName: filename.replace(/\.[^/.]+$/, ''),
-        rawText: hexDump,
+        rawText: formatHexPreview(bytes, 'yBot 2 Binary (.ybot)'),
         actions,
       };
     }
@@ -534,19 +723,17 @@
       }
 
       const label = versionExt === 're3' ? 'GDH Replay Engine 3 (.re3)' : 'GDH Replay Engine 4 (.re4)';
-      const hexDump = formatHexPreview(bytes, label);
       return {
         format: versionExt,
         tps: Math.round(tps),
-        author: 'GDHUser',
+        author: '',
         levelName: filename.replace(/\.[^/.]+$/, ''),
-        rawText: hexDump,
+        rawText: formatHexPreview(bytes, label),
         actions,
       };
     }
 
     function parseGdhReplayBuffer(bytes, filename, ext) {
-      // Check if file is UTF-8 JSON (some GDH exports wrap GDR JSON)
       const decoder = new TextDecoder('utf-8', { fatal: false });
       const text = decoder.decode(bytes).trim();
       if (text.startsWith('{') || text.startsWith('[')) {
@@ -564,7 +751,6 @@
       const actions = [];
       let tps = 240;
 
-      // Read header float32 TPS if plausible (between 30 and 4800)
       if (bytes.length >= 8) {
         const candidateTps0 = view.getFloat32(0, true);
         const candidateTps4 = view.getFloat32(4, true);
@@ -575,9 +761,6 @@
         }
       }
 
-      // Heuristic stride detection for GDH Replay Engine 3/4 binary records
-      // Supports 8-byte [uint32 frame, uint8 hold, uint8 player, uint8 button, uint8 pad]
-      // and 6-byte [uint32 frame, uint8 hold, uint8 player] layouts
       const candidateOffsets = [16, 12, 8, 4, 0];
       const candidateStrides = [8, 6];
       let bestRun = [];
@@ -594,7 +777,6 @@
             const b1 = view.getUint8(off + 4);
             const b2 = view.getUint8(off + 5);
 
-            // Validate monotonic frame progression and boolean flags
             if (frame < prevFrame || frame > 100000000 || (b1 !== 0 && b1 !== 1) || (b2 !== 0 && b2 !== 1)) {
               valid = false;
               break;
@@ -613,19 +795,331 @@
         actions.push(...bestRun);
       }
 
-      const hexDump = formatHexPreview(bytes, `GDH Replay Engine (.${ext})`);
       return {
         format: ext,
         tps,
-        author: 'GDHUser',
+        author: '',
         levelName: filename.replace(/\.[^/.]+$/, ''),
-        rawText: hexDump,
+        rawText: formatHexPreview(bytes, `GDH Replay Engine (.${ext})`),
         actions,
       };
     }
 
     function parseJsonStructure(data, ext, rawText, filename) {
-// ... existing code ... -->
+      let detectedFormat = ext === 'gdr' ? 'gdr' : 'gdr2';
+      let tps = 240;
+      let author = '';
+      let levelName = filename.replace(/\.[^/.]+$/, '');
+      let rawList = [];
+
+      if (Array.isArray(data)) {
+        detectedFormat = 'json';
+        rawList = data;
+      } else if (data && typeof data === 'object') {
+        if (typeof data.framerate === 'number') tps = data.framerate;
+        else if (typeof data.tps === 'number') tps = data.tps;
+        else if (typeof data.fps === 'number') tps = data.fps;
+
+        if (typeof data.author === 'string') author = data.author;
+        if (data.level && typeof data.level.name === 'string') levelName = data.level.name;
+        else if (typeof data.levelName === 'string') levelName = data.levelName;
+
+        if (Array.isArray(data.inputs)) {
+          rawList = data.inputs;
+          detectedFormat = data.version >= 2 || ext === 'gdr2' ? 'gdr2' : 'gdr';
+        } else if (Array.isArray(data.actions)) {
+          rawList = data.actions;
+        } else if (Array.isArray(data.macro)) {
+          rawList = data.macro;
+        }
+      }
+
+      const actions = rawList
+        .map((item) => {
+          if (Array.isArray(item)) {
+            return {
+              frame: Number(item[0]) || 0,
+              hold: Boolean(item[1]),
+              player: item[2] === 1 || item[2] === true ? 1 : 0,
+            };
+          }
+          if (item && typeof item === 'object') {
+            const frame = Number(item.frame ?? item.f ?? item.tick ?? 0);
+            const hold = Boolean(item.down ?? item.hold ?? item.pressed ?? item.state ?? false);
+            const isP2 = item['2p'] === true || item.player === 1 || item.player === 2 || item.p2 === true;
+            const subtick = typeof item.subtick === 'number' ? item.subtick : undefined;
+            return { frame, hold, player: isP2 ? 1 : 0, subtick };
+          }
+          return null;
+        })
+        .filter(Boolean);
+
+      return {
+        format: detectedFormat,
+        tps,
+        author,
+        levelName,
+        rawText,
+        actions,
+      };
+    }
+
+    function parseLineBasedText(text, ext, filename) {
+      const lines = text.split(/\r?\n/);
+      const actions = [];
+      let tps = 240;
+      let author = '';
+      let levelName = filename.replace(/\.[^/.]+$/, '');
+      let detectedFormat = ['xd', 'tcm', 'txt'].includes(ext) ? ext : 'txt';
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line || line.startsWith('#') || line.startsWith('//')) continue;
+
+        if (line.includes(':')) {
+          const [k, ...rest] = line.split(':');
+          const key = k.trim().toLowerCase();
+          const val = rest.join(':').trim();
+          if (key === 'fps' || key === 'tps' || key === 'framerate') {
+            const parsedTps = parseFloat(val);
+            if (!Number.isNaN(parsedTps) && parsedTps > 0) tps = parsedTps;
+            continue;
+          }
+          if (key === 'author') {
+            author = val;
+            continue;
+          }
+          if (key === 'level') {
+            levelName = val;
+            continue;
+          }
+          if (key === 'format' && val.toLowerCase().includes('xd')) {
+            detectedFormat = 'xd';
+            continue;
+          }
+        }
+
+        const parts = line.split(/[\s,;]+/);
+        if (parts.length >= 2 && !Number.isNaN(Number(parts[0]))) {
+          const frame = Number(parts[0]);
+          const holdToken = parts[1].toLowerCase();
+          const hold = holdToken === '1' || holdToken === 'true' || holdToken === 'down' || holdToken === 'hold';
+          let player = 0;
+          if (parts.length >= 3) {
+            const pToken = parts[2].toLowerCase();
+            if (pToken === '1' || pToken === '2' || pToken === 'p2' || pToken === 'true') {
+              player = 1;
+            }
+          }
+          actions.push({ frame, hold, player });
+        }
+      }
+
+      return {
+        format: detectedFormat,
+        tps,
+        author,
+        levelName,
+        rawText: text,
+        actions,
+      };
+    }
+
+    function formatHexPreview(bytes, title) {
+      const maxBytes = Math.min(bytes.length, 512);
+      const lines = [`=== ${title} (${bytes.length} bytes) ===`];
+      for (let i = 0; i < maxBytes; i += 16) {
+        const slice = bytes.slice(i, i + 16);
+        const hex = Array.from(slice)
+          .map((b) => b.toString(16).padStart(2, '0').toUpperCase())
+          .join(' ');
+        const ascii = Array.from(slice)
+          .map((b) => (b >= 32 && b <= 126 ? String.fromCharCode(b) : '.'))
+          .join('');
+        lines.push(`${i.toString(16).padStart(4, '0').toUpperCase()} | ${hex.padEnd(47, ' ')} | ${ascii}`);
+      }
+      if (bytes.length > maxBytes) {
+        lines.push(`... (${bytes.length - maxBytes} more bytes truncated in preview) ...`);
+      }
+      return lines.join('\n');
+    }
+
+    // =========================================================================
+    // TRANSFORMATION PIPELINE (RESCALE, OFFSET, SORT & CLEANUP)
+    // =========================================================================
+    function transformActions() {
+      const srcTps = Math.max(1, Number(state.sourceTps) || 240);
+      const tgtTps = Math.max(1, Number(state.targetTps) || 240);
+      const ratio = state.enableRescale ? tgtTps / srcTps : 1;
+      const offset = Math.round(Number(state.frameOffset) || 0);
+
+      let list = state.rawActions.map((act) => {
+        let exactFrame = act.frame * ratio + offset;
+        if (act.subtick && !state.snapCbf) {
+          exactFrame += act.subtick * ratio;
+        }
+        const finalFrame = Math.max(0, state.snapCbf ? Math.round(exactFrame) : Math.round(exactFrame));
+        return {
+          frame: finalFrame,
+          hold: Boolean(act.hold),
+          player: act.player === 1 ? 1 : 0,
+        };
+      });
+
+      if (state.stripP1) list = list.filter((a) => a.player !== 0);
+      if (state.stripP2) list = list.filter((a) => a.player !== 1);
+
+      if (state.sortChrono) {
+        list.sort((a, b) => a.frame - b.frame || Number(a.hold) - Number(b.hold));
+      }
+
+      if (state.cleanDuplicates) {
+        const lastState = { 0: null, 1: null };
+        const cleaned = [];
+        for (const act of list) {
+          if (lastState[act.player] === act.hold) continue;
+          lastState[act.player] = act.hold;
+          cleaned.push(act);
+        }
+        list = cleaned;
+      }
+
+      state.processedActions = list;
+      state.outputPayload = serializeMacro(list, state.targetFormat, state.enableRescale ? tgtTps : srcTps);
+    }
+
+    // =========================================================================
+    // MULTI-FORMAT SERIALIZER
+    // =========================================================================
+    function serializeMacro(actions, format, effectiveTps) {
+      const author = state.author.trim() || 'GDUser';
+      const levelName = state.levelName.trim() || 'Macro';
+
+      if (format === 'gdr2') {
+        const obj = {
+          version: 2,
+          gameVersion: 2.207,
+          description: 'Converted with GD MacroForge',
+          author,
+          level: { id: 0, name: levelName },
+          framerate: effectiveTps,
+          duration: actions.length ? Number((actions[actions.length - 1].frame / effectiveTps).toFixed(4)) : 0,
+          inputs: actions.map((a) => ({
+            frame: Math.round(a.frame),
+            btn: 1,
+            down: a.hold,
+            '2p': a.player === 1,
+          })),
+        };
+        const text = JSON.stringify(obj, null, 2);
+        return { textPreview: text, blobData: text, extension: 'gdr2', isBinary: false };
+      }
+
+      if (format === 'gdr') {
+        const obj = {
+          author,
+          level: { name: levelName },
+          framerate: effectiveTps,
+          inputs: actions.map((a) => ({
+            frame: Math.round(a.frame),
+            down: a.hold,
+            '2p': a.player === 1,
+          })),
+        };
+        const text = JSON.stringify(obj, null, 2);
+        return { textPreview: text, blobData: text, extension: 'gdr', isBinary: false };
+      }
+
+      if (format === 'json') {
+        const text = JSON.stringify(actions, null, 2);
+        return { textPreview: text, blobData: text, extension: 'json', isBinary: false };
+      }
+
+      if (format === 'txt') {
+        const header = [
+          `# GD MacroForge Plain Text Export`,
+          `# Author: ${author}`,
+          `# Level: ${levelName}`,
+          `# TPS: ${effectiveTps}`,
+        ];
+        const body = actions.map((a) => `${Math.round(a.frame)} ${a.hold ? 1 : 0} ${a.player}`);
+        const text = [...header, ...body].join('\n');
+        return { textPreview: text, blobData: text, extension: 'txt', isBinary: false };
+      }
+
+      if (format === 'xd') {
+        const header = [
+          `Format: XDBot`,
+          `Author: ${author}`,
+          `Level: ${levelName}`,
+          `FPS: ${effectiveTps}`,
+          `Actions: ${actions.length}`,
+          `---`,
+        ];
+        const body = actions.map((a) => `${Math.round(a.frame)} ${a.hold ? 1 : 0} ${a.player}`);
+        const text = [...header, ...body].join('\n');
+        return { textPreview: text, blobData: text, extension: 'xd', isBinary: false };
+      }
+
+      if (format === 'tcm') {
+        const header = [
+          `# TCBot Replay Container`,
+          `Author: ${author}`,
+          `Level: ${levelName}`,
+          `TPS: ${effectiveTps}`,
+        ];
+        const body = actions.map((a) => `${Math.round(a.frame)} ${a.hold ? 'DOWN' : 'UP'} ${a.player === 1 ? 'P2' : 'P1'}`);
+        const text = [...header, ...body].join('\n');
+        return { textPreview: text, blobData: text, extension: 'tcm', isBinary: false };
+      }
+
+      if (format === 'slc') {
+        const buffer = new ArrayBuffer(12 + actions.length * 6);
+        const view = new DataView(buffer);
+        view.setUint8(0, 0x53);
+        view.setUint8(1, 0x4c);
+        view.setUint8(2, 0x43);
+        view.setUint8(3, 0x32);
+        view.setFloat32(4, effectiveTps, true);
+        view.setUint32(8, actions.length, true);
+
+        actions.forEach((a, idx) => {
+          const off = 12 + idx * 6;
+          view.setUint32(off, Math.round(a.frame), true);
+          view.setUint8(off + 4, a.hold ? 1 : 0);
+          view.setUint8(off + 5, a.player === 1 ? 1 : 0);
+        });
+
+        const bytes = new Uint8Array(buffer);
+        return {
+          textPreview: formatHexPreview(bytes, `Silicate Binary (.slc) • ${actions.length} actions @ ${effectiveTps} TPS`),
+          blobData: bytes,
+          extension: 'slc',
+          isBinary: true,
+        };
+      }
+
+      if (format === 'ybot') {
+        const buffer = new ArrayBuffer(12 + actions.length * 5);
+        const view = new DataView(buffer);
+        view.setUint8(0, 0x59);
+        view.setUint8(1, 0x42);
+        view.setUint8(2, 0x4f);
+        view.setUint8(3, 0x54);
+        view.setUint32(4, Math.round(effectiveTps), true);
+        view.setUint32(8, actions.length, true);
+
+        let prevFrame = 0;
+        actions.forEach((a, idx) => {
+          const off = 12 + idx * 5;
+          const f = Math.round(a.frame);
+          const delta = Math.max(0, f - prevFrame);
+          prevFrame = f;
+          const flags = (a.hold ? 1 : 0) | ((a.player === 1 ? 1 : 0) << 1);
+          view.setUint32(off, delta, true);
+          view.setUint8(off + 4, flags);
+        });
+
         const bytes = new Uint8Array(buffer);
         return {
           textPreview: formatHexPreview(bytes, `yBot 2 Binary (.ybot) • ${actions.length} actions @ ${effectiveTps} TPS`),
@@ -636,15 +1130,12 @@
       }
 
       if (format === 're4' || format === 're3') {
-        // GDH Replay Engine 4 / 3 Binary Container:
-        // 16-byte header ("GDH4" or "GDH3" + float32 TPS + uint32 count + uint32 flags)
-        // + 8 bytes per action (uint32 frame + uint8 hold + uint8 player + uint8 button + uint8 reserved)
         const buffer = new ArrayBuffer(16 + actions.length * 8);
         const view = new DataView(buffer);
-        view.setUint8(0, 0x47); // G
-        view.setUint8(1, 0x44); // D
-        view.setUint8(2, 0x48); // H
-        view.setUint8(3, format === 're3' ? 0x33 : 0x34); // '3' or '4'
+        view.setUint8(0, 0x47);
+        view.setUint8(1, 0x44);
+        view.setUint8(2, 0x48);
+        view.setUint8(3, format === 're3' ? 0x33 : 0x34);
         view.setFloat32(4, effectiveTps, true);
         view.setUint32(8, actions.length, true);
         view.setUint32(12, format === 're3' ? 3 : 4, true);
@@ -654,7 +1145,7 @@
           view.setUint32(off, Math.round(a.frame), true);
           view.setUint8(off + 4, a.hold ? 1 : 0);
           view.setUint8(off + 5, a.player === 1 ? 1 : 0);
-          view.setUint8(off + 6, 1); // Button 1 (Jump)
+          view.setUint8(off + 6, 1);
           view.setUint8(off + 7, 0);
         });
 
@@ -672,4 +1163,779 @@
 
       return { textPreview: '', blobData: '', extension: 'txt', isBinary: false };
     }
-// ... existing code ... -->
+
+    // =========================================================================
+    // UI & METRICS REFRESH
+    // =========================================================================
+    function updateAll() {
+      transformActions();
+
+      const actions = state.processedActions;
+      const effectiveTps = state.enableRescale ? Math.max(1, Number(state.targetTps) || 240) : Math.max(1, Number(state.sourceTps) || 240);
+      const maxFrame = actions.length ? actions[actions.length - 1].frame : 0;
+      const durationSec = maxFrame / effectiveTps;
+
+      let p1Presses = 0;
+      let p2Presses = 0;
+      const pressFrames = [];
+
+      for (const a of actions) {
+        if (a.hold) {
+          if (a.player === 1) p2Presses++;
+          else p1Presses++;
+          pressFrames.push(a.frame);
+        }
+      }
+
+      let maxCps = 0;
+      let left = 0;
+      for (let right = 0; right < pressFrames.length; right++) {
+        while (pressFrames[right] - pressFrames[left] > effectiveTps) {
+          left++;
+        }
+        const countInWindow = right - left + 1;
+        if (countInWindow > maxCps) maxCps = countInWindow;
+      }
+
+      document.getElementById('statFormat').textContent = state.sourceFormat ? `.${state.sourceFormat.toUpperCase()}` : '—';
+      document.getElementById('statTotalInputs').textContent = actions.length.toLocaleString();
+      document.getElementById('statDuration').textContent = `${durationSec.toFixed(2)}s`;
+      document.getElementById('statTps').textContent = `${state.sourceTps} → ${effectiveTps}`;
+      document.getElementById('statPlayers').innerHTML = `<span class="text-neonCyan">${p1Presses}</span> <span class="text-slate-500">/</span> <span class="text-neonPink">${p2Presses}</span>`;
+      document.getElementById('statMaxCps').textContent = `${maxCps.toFixed(1)} CPS`;
+
+      document.getElementById('formatDesc').textContent = FORMAT_DESCRIPTIONS[state.targetFormat] || '';
+      document.getElementById('botHintBadge').textContent = FORMAT_LABELS[state.targetFormat] || '';
+
+      updateInspectorView();
+      renderTimeline();
+    }
+
+    function updateInspectorView() {
+      const textPane = document.getElementById('textInspectorPane');
+      const tablePane = document.getElementById('tableInspectorPane');
+      const rawPreview = document.getElementById('rawPreview');
+      const binaryBadge = document.getElementById('binaryBadge');
+      const previewFilename = document.getElementById('previewFilename');
+      const previewSize = document.getElementById('previewSize');
+
+      const baseName = (state.sourceFilename || 'converted_macro').replace(/\.[^/.]+$/, '');
+      const outName = `${baseName}.${state.outputPayload ? state.outputPayload.extension : state.targetFormat}`;
+
+      if (state.activeTab === 'table') {
+        textPane.classList.add('hidden');
+        tablePane.classList.remove('hidden');
+        renderEventTable();
+        previewFilename.textContent = outName;
+        previewSize.textContent = `${state.processedActions.length} events`;
+        return;
+      }
+
+      tablePane.classList.add('hidden');
+      textPane.classList.remove('hidden');
+
+      if (state.activeTab === 'output' && state.outputPayload) {
+        rawPreview.value = state.outputPayload.textPreview;
+        binaryBadge.classList.toggle('hidden', !state.outputPayload.isBinary);
+        previewFilename.textContent = outName;
+        const byteLen = state.outputPayload.isBinary
+          ? state.outputPayload.blobData.byteLength
+          : new TextEncoder().encode(state.outputPayload.blobData).length;
+        previewSize.textContent = `${byteLen.toLocaleString()} bytes`;
+      } else if (state.activeTab === 'hex') {
+        binaryBadge.classList.remove('hidden');
+        if (state.outputPayload && state.outputPayload.isBinary) {
+          rawPreview.value = state.outputPayload.textPreview;
+        } else if (state.outputPayload) {
+          const outBytes = new TextEncoder().encode(state.outputPayload.blobData);
+          rawPreview.value = formatHexPreview(outBytes, `UTF-8 Byte Stream (.${state.outputPayload.extension})`);
+        } else {
+          rawPreview.value = 'No macro loaded yet.';
+        }
+        previewFilename.textContent = `${outName} (Hex)`;
+        previewSize.textContent = `${state.processedActions.length} events`;
+      } else if (state.activeTab === 'log') {
+        binaryBadge.classList.add('hidden');
+        rawPreview.value = state.logs.length ? state.logs.join('\n') : 'No conversion events logged yet.';
+        previewFilename.textContent = 'conversion.log';
+        previewSize.textContent = `${state.logs.length} entries`;
+      }
+    }
+
+    function renderEventTable() {
+      const tbody = document.getElementById('eventTableBody');
+      const pageInfo = document.getElementById('tablePageInfo');
+      const actions = state.processedActions;
+      const total = actions.length;
+      const effectiveTps = state.enableRescale ? Math.max(1, Number(state.targetTps) || 240) : Math.max(1, Number(state.sourceTps) || 240);
+
+      if (total === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-6 px-3 text-center text-slate-500">No events loaded. Upload a macro file or use Quick Paste.</td></tr>`;
+        pageInfo.textContent = '0 events';
+        return;
+      }
+
+      const maxPage = Math.max(0, Math.ceil(total / state.tablePageSize) - 1);
+      if (state.tablePage > maxPage) state.tablePage = maxPage;
+
+      const start = state.tablePage * state.tablePageSize;
+      const end = Math.min(total, start + state.tablePageSize);
+      const rows = [];
+
+      for (let i = start; i < end; i++) {
+        const a = actions[i];
+        const sec = (a.frame / effectiveTps).toFixed(3);
+        const actLabel = a.hold
+          ? '<span class="text-emerald-400 font-semibold">HOLD</span>'
+          : '<span class="text-slate-400">RELEASE</span>';
+        const pLabel = a.player === 1
+          ? '<span class="text-neonPink font-semibold">P2</span>'
+          : '<span class="text-neonCyan font-semibold">P1</span>';
+        rows.push(`
+          <tr class="hover:bg-panel/60">
+            <td class="py-1.5 px-3 text-slate-500">${i + 1}</td>
+            <td class="py-1.5 px-3 text-white">${a.frame}</td>
+            <td class="py-1.5 px-3 text-slate-400">${sec}s</td>
+            <td class="py-1.5 px-3">${actLabel}</td>
+            <td class="py-1.5 px-3">${pLabel}</td>
+          </tr>
+        `);
+      }
+
+      tbody.innerHTML = rows.join('');
+      pageInfo.textContent = `${start + 1}–${end} of ${total}`;
+    }
+
+    // =========================================================================
+    // INTERACTIVE TIMELINE CANVAS RENDERER
+    // =========================================================================
+    function renderTimeline() {
+      const canvas = document.getElementById('timelineCanvas');
+      const wrapper = document.getElementById('timelineWrapper');
+      if (!canvas || !wrapper) return;
+
+      const rect = wrapper.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const width = Math.max(280, Math.floor(rect.width));
+      const height = Math.max(200, Math.floor(rect.height));
+
+      if (canvas.width !== width * dpr || canvas.height !== height * dpr) {
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+      }
+
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      ctx.fillStyle = '#0b0e14';
+      ctx.fillRect(0, 0, width, height);
+
+      const actions = state.processedActions;
+      const maxFrame = actions.length ? Math.max(10, actions[actions.length - 1].frame + 20) : 240;
+
+      const visibleSpan = Math.max(10, maxFrame / state.zoom);
+      const maxStart = Math.max(0, maxFrame - visibleSpan);
+      const startFrame = Math.floor((state.scrollPct / 100) * maxStart);
+      const endFrame = Math.ceil(startFrame + visibleSpan);
+
+      document.getElementById('frameRangeLabel').textContent = `Frames ${startFrame.toLocaleString()} – ${endFrame.toLocaleString()}`;
+      document.getElementById('zoomLabel').textContent = `${state.zoom.toFixed(1)}x`;
+
+      const padLeft = 42;
+      const padRight = 14;
+      const padTop = 24;
+      const padBottom = 26;
+      const plotW = Math.max(10, width - padLeft - padRight);
+      const plotH = Math.max(10, height - padTop - padBottom);
+      const laneH = plotH / 2;
+
+      const frameToX = (f) => padLeft + ((f - startFrame) / Math.max(1, endFrame - startFrame)) * plotW;
+
+      ctx.strokeStyle = '#171e2e';
+      ctx.lineWidth = 1;
+      const gridCols = 6;
+      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.fillStyle = '#64748b';
+      ctx.textAlign = 'center';
+
+      for (let i = 0; i <= gridCols; i++) {
+        const f = Math.round(startFrame + (i / gridCols) * (endFrame - startFrame));
+        const x = frameToX(f);
+        ctx.beginPath();
+        ctx.moveTo(x, padTop);
+        ctx.lineTo(x, height - padBottom);
+        ctx.stroke();
+        ctx.fillText(f.toString(), x, height - 8);
+      }
+
+      ctx.strokeStyle = '#1f293d';
+      ctx.beginPath();
+      ctx.moveTo(padLeft, padTop + laneH);
+      ctx.lineTo(width - padRight, padTop + laneH);
+      ctx.stroke();
+
+      ctx.textAlign = 'left';
+      ctx.font = 'bold 11px "JetBrains Mono", monospace';
+      ctx.fillStyle = '#00f0ff';
+      ctx.fillText('P1', 12, padTop + laneH * 0.55);
+      ctx.fillStyle = '#ff3b8d';
+      ctx.fillText('P2', 12, padTop + laneH * 1.55);
+
+      if (!actions.length) {
+        ctx.fillStyle = '#475569';
+        ctx.textAlign = 'center';
+        ctx.font = '12px "Inter", sans-serif';
+        ctx.fillText('Load a replay file or paste macro data to visualize click intervals', padLeft + plotW / 2, padTop + plotH / 2);
+        ctx.restore();
+        return;
+      }
+
+      const intervals = { 0: [], 1: [] };
+      const activeDown = { 0: null, 1: null };
+
+      for (const act of actions) {
+        if (act.hold) {
+          if (activeDown[act.player] === null) activeDown[act.player] = act.frame;
+        } else if (activeDown[act.player] !== null) {
+          intervals[act.player].push([activeDown[act.player], act.frame]);
+          activeDown[act.player] = null;
+        }
+      }
+      if (activeDown[0] !== null) intervals[0].push([activeDown[0], maxFrame]);
+      if (activeDown[1] !== null) intervals[1].push([activeDown[1], maxFrame]);
+
+      const drawPlayerLane = (playerIdx, yTop, colorHex) => {
+        const barH = Math.max(16, laneH * 0.48);
+        const barY = yTop + (laneH - barH) / 2;
+
+        for (const [fStart, fEnd] of intervals[playerIdx]) {
+          if (fEnd < startFrame || fStart > endFrame) continue;
+          const x1 = Math.max(padLeft, frameToX(fStart));
+          const x2 = Math.min(width - padRight, frameToX(fEnd));
+          const w = Math.max(2.5, x2 - x1);
+
+          ctx.fillStyle = colorHex + '33';
+          ctx.fillRect(x1, barY, w, barH);
+
+          ctx.fillStyle = colorHex;
+          ctx.fillRect(x1, barY, Math.min(w, 2.5), barH);
+          ctx.fillRect(x1, barY, w, 2);
+        }
+      };
+
+      drawPlayerLane(0, padTop, '#00f0ff');
+      drawPlayerLane(1, padTop + laneH, '#ff3b8d');
+
+      if (state.hoverFrame !== null && state.hoverFrame >= startFrame && state.hoverFrame <= endFrame) {
+        const hx = frameToX(state.hoverFrame);
+        ctx.strokeStyle = '#ffb800';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(hx, padTop);
+        ctx.lineTo(hx, height - padBottom);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // FILE LOADING & BUTTON / EVENT WIRING
+    // =========================================================================
+    function handleFileUpload(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = parseMacroFile(file.name, e.target.result);
+          state.sourceFilename = file.name;
+          state.sourceFormat = parsed.format;
+          state.sourceRawText = parsed.rawText;
+          state.sourceTps = parsed.tps || 240;
+          state.author = parsed.author || '';
+          state.levelName = parsed.levelName || file.name.replace(/\.[^/.]+$/, '');
+          state.rawActions = parsed.actions;
+          state.tablePage = 0;
+
+          document.getElementById('sourceTps').value = state.sourceTps;
+          document.getElementById('metaAuthor').value = state.author;
+          document.getElementById('metaLevel').value = state.levelName;
+          document.getElementById('loadedFileBadge').textContent = `${file.name} (${parsed.actions.length} events)`;
+
+          state.zoom = 1.0;
+          state.scrollPct = 0;
+          document.getElementById('timelineScroll').value = 0;
+
+          addLog(`Loaded "${file.name}" (${parsed.format.toUpperCase()}, ${parsed.actions.length} events @ ${state.sourceTps} TPS).`);
+          updateAll();
+          showToast(`Loaded ${file.name} (${parsed.actions.length} actions)`, 'success');
+        } catch (err) {
+          addLog(`Error parsing "${file.name}": ${err.message}`);
+          showToast(`Failed to parse file: ${err.message}`, 'error');
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function openNativeFilePicker() {
+      const fileInput = document.getElementById('fileInput');
+      // Reset value so selecting the same file again still triggers 'change'
+      fileInput.value = '';
+      fileInput.click();
+    }
+
+    function setTargetFormat(fmt) {
+      state.targetFormat = fmt;
+      document.querySelectorAll('.fmt-card').forEach((card) => {
+        const isSelected = card.dataset.fmt === fmt;
+        card.className = isSelected
+          ? 'fmt-card p-2.5 rounded-xl border border-neonCyan bg-neonCyan/15 text-left transition cursor-pointer'
+          : 'fmt-card p-2.5 rounded-xl border border-borderDark bg-obsidian hover:bg-panelHover text-left transition cursor-pointer';
+        const titleEl = card.querySelector('div:first-child');
+        const subEl = card.querySelector('div:last-child');
+        if (titleEl) titleEl.className = isSelected ? 'font-mono text-xs font-bold text-neonCyan' : 'font-mono text-xs font-bold text-white';
+        if (subEl) subEl.className = isSelected ? 'text-[10px] text-slate-200 truncate' : 'text-[10px] text-slate-400 truncate';
+      });
+      addLog(`Target output format set to .${fmt.toUpperCase()}.`);
+      updateAll();
+    }
+
+    function setCleanupToggle(btnId, stateKey, isActive) {
+      state[stateKey] = isActive;
+      const btn = document.getElementById(btnId);
+      if (!btn) return;
+      btn.dataset.active = isActive ? 'true' : 'false';
+      const badge = btn.querySelector('.toggle-badge');
+      const isStrip = stateKey === 'stripP1' || stateKey === 'stripP2';
+
+      if (isActive) {
+        btn.className = isStrip
+          ? 'cleanup-toggle flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-neonPink/50 bg-neonPink/15 text-[11px] text-pink-200 transition cursor-pointer'
+          : 'cleanup-toggle w-full flex items-center justify-between px-3 py-1.5 rounded-lg border border-neonCyan/40 bg-neonCyan/10 text-xs text-slate-200 transition cursor-pointer';
+        if (badge) {
+          badge.textContent = 'ON';
+          badge.className = isStrip
+            ? 'toggle-badge font-mono text-[10px] font-bold text-neonPink'
+            : 'toggle-badge font-mono text-[10px] font-bold text-neonCyan';
+        }
+      } else {
+        btn.className = isStrip
+          ? 'cleanup-toggle flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-borderDark bg-panel text-[11px] text-slate-400 transition cursor-pointer'
+          : 'cleanup-toggle w-full flex items-center justify-between px-3 py-1.5 rounded-lg border border-borderDark bg-panel text-xs text-slate-400 transition cursor-pointer';
+        if (badge) {
+          badge.textContent = 'OFF';
+          badge.className = 'toggle-badge font-mono text-[10px] font-bold text-slate-500';
+        }
+      }
+      updateAll();
+    }
+
+    function initEventListeners() {
+      // File Picker Buttons & Dropzone
+      const fileInput = document.getElementById('fileInput');
+      const dropZone = document.getElementById('dropZone');
+
+      document.getElementById('btnHeaderUpload').addEventListener('click', openNativeFilePicker);
+      document.getElementById('btnBrowseFile').addEventListener('click', (e) => {
+        e.stopPropagation();
+        openNativeFilePicker();
+      });
+
+      dropZone.addEventListener('click', (e) => {
+        if (e.target.closest('button')) return;
+        openNativeFilePicker();
+      });
+      dropZone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openNativeFilePicker();
+        }
+      });
+
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleFileUpload(e.target.files[0]);
+        }
+      });
+
+      ['dragenter', 'dragover'].forEach((evt) => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropZone.classList.add('border-neonCyan', 'bg-neonCyan/5');
+        });
+      });
+      ['dragleave', 'drop'].forEach((evt) => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropZone.classList.remove('border-neonCyan', 'bg-neonCyan/5');
+        });
+      });
+      dropZone.addEventListener('drop', (e) => {
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleFileUpload(e.dataTransfer.files[0]);
+        }
+      });
+
+      // Quick Paste Modal Buttons
+      const pasteModal = document.getElementById('pasteModal');
+      const openPaste = () => {
+        pasteModal.classList.remove('hidden');
+        document.getElementById('pasteTextarea').focus();
+      };
+      const closePaste = () => pasteModal.classList.add('hidden');
+
+      document.getElementById('btnOpenPasteModal').addEventListener('click', openPaste);
+      document.getElementById('btnDropzonePaste').addEventListener('click', (e) => {
+        e.stopPropagation();
+        openPaste();
+      });
+      document.getElementById('btnClosePasteModal').addEventListener('click', closePaste);
+      document.getElementById('btnCancelPaste').addEventListener('click', closePaste);
+      document.getElementById('btnClearPasteText').addEventListener('click', () => {
+        document.getElementById('pasteTextarea').value = '';
+      });
+      document.getElementById('btnApplyPaste').addEventListener('click', () => {
+        const rawText = document.getElementById('pasteTextarea').value.trim();
+        if (!rawText) {
+          showToast('Paste macro text or JSON first', 'error');
+          return;
+        }
+        const encoded = new TextEncoder().encode(rawText);
+        const parsed = parseMacroFile('pasted_macro.txt', encoded.buffer);
+        state.sourceFilename = 'pasted_macro.txt';
+        state.sourceFormat = parsed.format;
+        state.sourceRawText = parsed.rawText;
+        state.sourceTps = parsed.tps || 240;
+        state.author = parsed.author || '';
+        state.levelName = parsed.levelName || 'Pasted Macro';
+        state.rawActions = parsed.actions;
+        state.tablePage = 0;
+
+        document.getElementById('sourceTps').value = state.sourceTps;
+        document.getElementById('metaAuthor').value = state.author;
+        document.getElementById('metaLevel').value = state.levelName;
+        document.getElementById('loadedFileBadge').textContent = `pasted_macro.txt (${parsed.actions.length} events)`;
+
+        closePaste();
+        addLog(`Parsed pasted macro (${parsed.actions.length} events @ ${state.sourceTps} TPS).`);
+        updateAll();
+        showToast(`Loaded ${parsed.actions.length} actions from pasted text`, 'success');
+      });
+
+      // Target Format Cards
+      document.querySelectorAll('.fmt-card').forEach((card) => {
+        card.addEventListener('click', () => setTargetFormat(card.dataset.fmt));
+      });
+
+      // Rescaler Toggle & TPS Presets
+      const btnToggleRescale = document.getElementById('btnToggleRescale');
+      btnToggleRescale.addEventListener('click', () => {
+        state.enableRescale = !state.enableRescale;
+        btnToggleRescale.setAttribute('aria-pressed', state.enableRescale ? 'true' : 'false');
+        btnToggleRescale.textContent = state.enableRescale ? 'ENABLED' : 'BYPASSED';
+        btnToggleRescale.className = state.enableRescale
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-neonGold/20 text-neonGold border border-neonGold/40 transition cursor-pointer'
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-panel text-slate-400 border border-borderDark transition cursor-pointer';
+        updateAll();
+      });
+
+      document.getElementById('sourceTps').addEventListener('input', (e) => {
+        state.sourceTps = Number(e.target.value) || 240;
+        updateAll();
+      });
+      document.getElementById('targetTps').addEventListener('input', (e) => {
+        state.targetTps = Number(e.target.value) || 240;
+        updateAll();
+      });
+
+      document.querySelectorAll('.src-tps-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const val = Number(btn.dataset.srcTps);
+          state.sourceTps = val;
+          document.getElementById('sourceTps').value = val;
+          updateAll();
+        });
+      });
+
+      document.querySelectorAll('.tgt-tps-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const val = Number(btn.dataset.tgtTps);
+          state.targetTps = val;
+          document.getElementById('targetTps').value = val;
+          updateAll();
+        });
+      });
+
+      // Frame Offset Controls
+      const frameOffsetInput = document.getElementById('frameOffset');
+      const adjustOffset = (delta) => {
+        state.frameOffset = (Number(frameOffsetInput.value) || 0) + delta;
+        frameOffsetInput.value = state.frameOffset;
+        updateAll();
+      };
+      frameOffsetInput.addEventListener('input', (e) => {
+        state.frameOffset = Number(e.target.value) || 0;
+        updateAll();
+      });
+      document.getElementById('offsetMinus10').addEventListener('click', () => adjustOffset(-10));
+      document.getElementById('offsetMinus').addEventListener('click', () => adjustOffset(-1));
+      document.getElementById('offsetPlus').addEventListener('click', () => adjustOffset(1));
+      document.getElementById('offsetPlus10').addEventListener('click', () => adjustOffset(10));
+      document.getElementById('resetOffset').addEventListener('click', () => {
+        state.frameOffset = 0;
+        frameOffsetInput.value = 0;
+        updateAll();
+      });
+
+      // Cleanup Toggles
+      document.getElementById('toggleCleanDuplicates').addEventListener('click', () => {
+        setCleanupToggle('toggleCleanDuplicates', 'cleanDuplicates', !state.cleanDuplicates);
+      });
+      document.getElementById('toggleSnapCbf').addEventListener('click', () => {
+        setCleanupToggle('toggleSnapCbf', 'snapCbf', !state.snapCbf);
+      });
+      document.getElementById('toggleSortChrono').addEventListener('click', () => {
+        setCleanupToggle('toggleSortChrono', 'sortChrono', !state.sortChrono);
+      });
+      document.getElementById('toggleStripP1').addEventListener('click', () => {
+        setCleanupToggle('toggleStripP1', 'stripP1', !state.stripP1);
+      });
+      document.getElementById('toggleStripP2').addEventListener('click', () => {
+        setCleanupToggle('toggleStripP2', 'stripP2', !state.stripP2);
+      });
+
+      // Reset Transforms Button
+      document.getElementById('btnResetTransforms').addEventListener('click', () => {
+        state.targetTps = state.sourceTps || 240;
+        state.enableRescale = true;
+        state.frameOffset = 0;
+        document.getElementById('targetTps').value = state.targetTps;
+        document.getElementById('frameOffset').value = 0;
+
+        btnToggleRescale.setAttribute('aria-pressed', 'true');
+        btnToggleRescale.textContent = 'ENABLED';
+        btnToggleRescale.className = 'px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-neonGold/20 text-neonGold border border-neonGold/40 transition cursor-pointer';
+
+        setCleanupToggle('toggleCleanDuplicates', 'cleanDuplicates', true);
+        setCleanupToggle('toggleSnapCbf', 'snapCbf', false);
+        setCleanupToggle('toggleSortChrono', 'sortChrono', true);
+        setCleanupToggle('toggleStripP1', 'stripP1', false);
+        setCleanupToggle('toggleStripP2', 'stripP2', false);
+
+        addLog('Transforms and cleanup filters reset to defaults.');
+        showToast('Transforms reset to defaults', 'info');
+      });
+
+      // Metadata Inputs
+      document.getElementById('metaAuthor').addEventListener('input', (e) => {
+        state.author = e.target.value;
+        updateAll();
+      });
+      document.getElementById('metaLevel').addEventListener('input', (e) => {
+        state.levelName = e.target.value;
+        updateAll();
+      });
+
+      // Inspector Tabs
+      document.querySelectorAll('.inspector-tab').forEach((tabBtn) => {
+        tabBtn.addEventListener('click', () => {
+          state.activeTab = tabBtn.dataset.tab;
+          document.querySelectorAll('.inspector-tab').forEach((btn) => {
+            const active = btn.dataset.tab === state.activeTab;
+            btn.className = active
+              ? 'inspector-tab px-2.5 py-1 rounded-md bg-panel text-neonCyan transition cursor-pointer'
+              : 'inspector-tab px-2.5 py-1 rounded-md text-slate-400 hover:text-slate-200 transition cursor-pointer';
+          });
+          updateInspectorView();
+        });
+      });
+
+      // Event Table Pagination Buttons
+      document.getElementById('btnTablePrev').addEventListener('click', () => {
+        if (state.tablePage > 0) {
+          state.tablePage--;
+          renderEventTable();
+        }
+      });
+      document.getElementById('btnTableNext').addEventListener('click', () => {
+        const maxPage = Math.max(0, Math.ceil(state.processedActions.length / state.tablePageSize) - 1);
+        if (state.tablePage < maxPage) {
+          state.tablePage++;
+          renderEventTable();
+        }
+      });
+
+      // Copy Output Button
+      document.getElementById('btnCopyOutput').addEventListener('click', () => {
+        const text = state.outputPayload ? state.outputPayload.textPreview : '';
+        if (!text) {
+          showToast('No converted output available to copy', 'error');
+          return;
+        }
+        const temp = document.createElement('textarea');
+        temp.value = text;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        document.body.removeChild(temp);
+
+        const label = document.getElementById('copyBtnText');
+        label.textContent = 'Copied!';
+        setTimeout(() => {
+          label.textContent = 'Copy Output';
+        }, 1800);
+        showToast('Output copied to clipboard', 'success');
+      });
+
+      // Convert & Download Primary Button
+      document.getElementById('btnDownload').addEventListener('click', () => {
+        if (!state.rawActions.length || !state.outputPayload) {
+          const uploadCard = document.getElementById('uploadCard');
+          uploadCard.classList.remove('animate-shake');
+          void uploadCard.offsetWidth;
+          uploadCard.classList.add('animate-shake');
+          showToast('Load or paste a macro file first before downloading', 'error');
+          openNativeFilePicker();
+          return;
+        }
+        const { blobData, extension, isBinary } = state.outputPayload;
+        const blob = new Blob([blobData], {
+          type: isBinary ? 'application/octet-stream' : 'text/plain;charset=utf-8',
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const base = (state.sourceFilename || 'converted_macro').replace(/\.[^/.]+$/, '');
+        a.href = url;
+        a.download = `${base}.${extension}`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        addLog(`Exported "${base}.${extension}" (${state.processedActions.length} events).`);
+        showToast(`Downloaded ${base}.${extension}`, 'success');
+      });
+
+      // Clear / Reset Entire Workspace Button
+      document.getElementById('btnResetAll').addEventListener('click', () => {
+        state.sourceFilename = '';
+        state.sourceFormat = '';
+        state.sourceRawText = '';
+        state.sourceTps = 240;
+        state.targetTps = 240;
+        state.enableRescale = true;
+        state.frameOffset = 0;
+        state.author = '';
+        state.levelName = '';
+        state.rawActions = [];
+        state.processedActions = [];
+        state.tablePage = 0;
+        state.zoom = 1.0;
+        state.scrollPct = 0;
+
+        document.getElementById('fileInput').value = '';
+        document.getElementById('loadedFileBadge').textContent = 'No file loaded';
+        document.getElementById('sourceTps').value = 240;
+        document.getElementById('targetTps').value = 240;
+        document.getElementById('frameOffset').value = 0;
+        document.getElementById('metaAuthor').value = '';
+        document.getElementById('metaLevel').value = '';
+        document.getElementById('timelineScroll').value = 0;
+
+        setTargetFormat('gdr2');
+        setCleanupToggle('toggleCleanDuplicates', 'cleanDuplicates', true);
+        setCleanupToggle('toggleSnapCbf', 'snapCbf', false);
+        setCleanupToggle('toggleSortChrono', 'sortChrono', true);
+        setCleanupToggle('toggleStripP1', 'stripP1', false);
+        setCleanupToggle('toggleStripP2', 'stripP2', false);
+
+        addLog('Workspace cleared.');
+        updateAll();
+        showToast('Workspace cleared and reset', 'info');
+      });
+
+      // Timeline Zoom, Pan & Fit Controls
+      document.getElementById('zoomIn').addEventListener('click', () => {
+        state.zoom = Math.min(40, Number((state.zoom * 1.4).toFixed(2)));
+        renderTimeline();
+      });
+      document.getElementById('zoomOut').addEventListener('click', () => {
+        state.zoom = Math.max(1.0, Number((state.zoom / 1.4).toFixed(2)));
+        renderTimeline();
+      });
+      document.getElementById('btnFitView').addEventListener('click', () => {
+        state.zoom = 1.0;
+        state.scrollPct = 0;
+        document.getElementById('timelineScroll').value = 0;
+        renderTimeline();
+      });
+      document.getElementById('btnPanLeft').addEventListener('click', () => {
+        state.scrollPct = Math.max(0, state.scrollPct - 10);
+        document.getElementById('timelineScroll').value = state.scrollPct;
+        renderTimeline();
+      });
+      document.getElementById('btnPanRight').addEventListener('click', () => {
+        state.scrollPct = Math.min(100, state.scrollPct + 10);
+        document.getElementById('timelineScroll').value = state.scrollPct;
+        renderTimeline();
+      });
+      document.getElementById('timelineScroll').addEventListener('input', (e) => {
+        state.scrollPct = Number(e.target.value);
+        renderTimeline();
+      });
+
+      // Canvas Pointer Hover & Touch Scrubbing
+      const canvas = document.getElementById('timelineCanvas');
+      const tooltip = document.getElementById('timelineTooltip');
+
+      const updateHoverFromClientX = (clientX) => {
+        if (!state.processedActions.length) return;
+        const rect = canvas.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const padLeft = 42;
+        const padRight = 14;
+        const plotW = Math.max(10, rect.width - padLeft - padRight);
+        if (x < padLeft || x > rect.width - padRight) {
+          state.hoverFrame = null;
+          tooltip.classList.add('hidden');
+          renderTimeline();
+          return;
+        }
+        const maxFrame = Math.max(10, state.processedActions[state.processedActions.length - 1].frame + 20);
+        const visibleSpan = Math.max(10, maxFrame / state.zoom);
+        const maxStart = Math.max(0, maxFrame - visibleSpan);
+        const startFrame = Math.floor((state.scrollPct / 100) * maxStart);
+        const endFrame = Math.ceil(startFrame + visibleSpan);
+
+        const hovered = Math.round(startFrame + ((x - padLeft) / plotW) * (endFrame - startFrame));
+        state.hoverFrame = hovered;
+        const effectiveTps = state.enableRescale ? Math.max(1, Number(state.targetTps) || 240) : Math.max(1, Number(state.sourceTps) || 240);
+        tooltip.textContent = `Frame ${hovered.toLocaleString()} (${(hovered / effectiveTps).toFixed(3)}s)`;
+        tooltip.classList.remove('hidden');
+        renderTimeline();
+      };
+
+      canvas.addEventListener('mousemove', (e) => updateHoverFromClientX(e.clientX));
+      canvas.addEventListener('touchmove', (e) => {
+        if (e.touches && e.touches[0]) updateHoverFromClientX(e.touches[0].clientX);
+      }, { passive: true });
+      canvas.addEventListener('mouseleave', () => {
+        state.hoverFrame = null;
+        tooltip.classList.add('hidden');
+        renderTimeline();
+      });
+
+      window.addEventListener('resize', renderTimeline);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initEventListeners();
+      addLog('GD MacroForge initialized. Ready for file upload or raw macro paste.');
+      updateAll();
+    });
+  </script>
+</body>
+</html>
